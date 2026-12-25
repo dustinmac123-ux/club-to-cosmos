@@ -955,6 +955,7 @@ func trigger_unit_power(unit: CombatUnit, power_id: String) -> bool:
 	var gear_cdr: float = clampf(1.0 - float(u_gb["cdr_pct"]), 0.45, 1.0)
 	unit.power_cooldowns[power_id] = maxf(2.0, base_cd * get_power_cooldown_scale() * gear_cdr)
 	unit.attack_anim = 1.0
+	unit.cast_power_flash = 1.0
 
 	var p_kind: String = String(pdef["kind"])
 	var mult: float = float(pdef["mult"]) * get_power_damage_scale()
@@ -1324,7 +1325,9 @@ func _update_team(allies: Array[CombatUnit], foes: Array[CombatUnit], dt: float)
 		if u.hit_flash > 0.0:
 			u.hit_flash = maxf(0.0, u.hit_flash - dt * 5.5)
 		if u.attack_anim > 0.0:
-			u.attack_anim = maxf(0.0, u.attack_anim - dt * 4.8)
+			u.attack_anim = maxf(0.0, u.attack_anim - dt * 4.2)
+		if u.cast_power_flash > 0.0:
+			u.cast_power_flash = maxf(0.0, u.cast_power_flash - dt * 2.4)
 		if u.burn_timer > 0.0:
 			u.burn_timer = maxf(0.0, u.burn_timer - dt)
 			_apply_burn_tick(u, u.burn_dps * dt)
@@ -1339,6 +1342,7 @@ func _update_team(allies: Array[CombatUnit], foes: Array[CombatUnit], dt: float)
 		var band: Vector2 = _get_ground_band(bounds.y)
 		var half_x: float = bounds.x * 0.48
 		if target == null:
+			u.in_combat_range = false
 			if u.team == 0:
 				# Warband keeps marching smoothly in formation while next enemy pack approaches!
 				u.is_moving = true
@@ -1361,6 +1365,7 @@ func _update_team(allies: Array[CombatUnit], foes: Array[CombatUnit], dt: float)
 
 		var dist: float = u.pos.distance_to(target.pos)
 		if dist > u.attack_range:
+			u.in_combat_range = false
 			u.is_moving = true
 			u.move_cycle += dt * (8.2 if u.is_boss else 11.5)
 			var delta_v: Vector2 = target.pos - u.pos
@@ -1382,6 +1387,7 @@ func _update_team(allies: Array[CombatUnit], foes: Array[CombatUnit], dt: float)
 				u.dust_timer = 0.24 if u.is_boss else randf_range(0.20, 0.34)
 				_spawn_footstep_dust(u.pos + Vector2(-dir.x * 12.0, 16.0), u.is_boss)
 		else:
+			u.in_combat_range = true
 			# Subtle continuous marching footwork for player units even during combat!
 			if u.team == 0:
 				u.is_moving = true
@@ -1514,16 +1520,30 @@ func _execute_single_attack(attacker: CombatUnit, target: CombatUnit, allies: Ar
 		if attacker.team == 0:
 			var melee_sfx: String = "bonk" if attacker.visual == "neanderthal" else "slash"
 			AudioManager.play_sfx(melee_sfx, -13.0, 0.08, 0.12)
-		# Spawn juicy weapon slash smear arc
+		# Spawn juicy weapon slash smear arc at chest/weapon height
 		var facing: float = 1.0 if attacker.team == 0 else -1.0
+		var slash_y: float = -66.0 if attacker.is_boss else -34.0
+		var slash_style: String = "boss" if attacker.is_boss else ("rogue" if attacker.role == "rogue" else ("cleave" if attacker.cleave else "normal"))
 		slash_arcs.append({
-			"pos": attacker.pos + Vector2(facing * 20.0, -10.0),
-			"radius": 38.0 if attacker.is_boss else 24.0,
+			"pos": attacker.pos + Vector2(facing * (34.0 if attacker.is_boss else 24.0), slash_y),
+			"radius": 56.0 if attacker.is_boss else (34.0 if attacker.cleave else 28.0),
 			"facing": facing,
-			"color": Color(1.0, 0.88, 0.35) if is_crit else attacker.accent.lightened(0.25),
-			"life": 0.18,
-			"max_life": 0.18,
+			"style": slash_style,
+			"color": Color(1.0, 0.88, 0.35) if is_crit else attacker.accent.lightened(0.28),
+			"life": 0.22,
+			"max_life": 0.22,
 		})
+		if attacker.role == "rogue":
+			# Twin assassin cross-flurry slash!
+			slash_arcs.append({
+				"pos": attacker.pos + Vector2(facing * 26.0, slash_y + 4.0),
+				"radius": 26.0,
+				"facing": facing,
+				"style": "rogue_rev",
+				"color": Color(1.0, 0.42, 0.68) if not is_crit else Color(1.0, 0.92, 0.42),
+				"life": 0.20,
+				"max_life": 0.20,
+			})
 		_resolve_hit(attacker, target, dmg, is_crit, allies, foes)
 		var does_cleave: bool = attacker.cleave or (attacker.team == 0 and attacker.role == "front" and (_relic_stacks("ancestral_dna") > 0 or _relic_stacks("crusader_oath") > 0))
 		if does_cleave:
@@ -1534,14 +1554,18 @@ func _execute_single_attack(attacker: CombatUnit, target: CombatUnit, allies: Ar
 		if attacker.team == 0:
 			AudioManager.play_sfx("phaser" if attacker.projectile_type == "phaser" else "psionic", -12.0, 0.09, 0.08)
 		var beam_col: Color = Color(1.0, 0.78, 0.24) if attacker.projectile_type == "phaser" else Color(0.42, 0.88, 1.0)
+		var f_dir: float = 1.0 if attacker.team == 0 else -1.0
+		var cast_origin: Vector2 = attacker.pos + Vector2(f_dir * 22.0, -48.0 if attacker.is_boss else -34.0)
 		beams.append({
-			"from": attacker.pos + Vector2(14.0 if attacker.team == 0 else -14.0, -12.0),
-			"to": target.pos + Vector2(0.0, -10.0),
+			"from": cast_origin,
+			"to": target.pos + Vector2(0.0, -32.0 if not target.is_boss else -58.0),
 			"color": beam_col,
 			"width": 5.5 if attacker.projectile_type == "phaser" else 3.2,
 			"life": 0.24,
 			"max_life": 0.24,
 		})
+		if _is_caster_unit(attacker):
+			_spawn_burst(cast_origin, beam_col, 7)
 		_resolve_hit(attacker, target, dmg, is_crit, allies, foes)
 	else:
 		if attacker.team == 0:
@@ -1555,11 +1579,15 @@ func _execute_single_attack(attacker: CombatUnit, target: CombatUnit, allies: Ar
 			elif attacker.projectile_type in ["psionic", "quantum", "solar"]:
 				p_sfx = "psionic"
 			AudioManager.play_sfx(p_sfx, -13.5, 0.08, 0.12)
+		var f_dir2: float = 1.0 if attacker.team == 0 else -1.0
+		var proj_origin: Vector2 = attacker.pos + Vector2(f_dir2 * 24.0, -52.0 if attacker.is_boss else -36.0)
+		if _is_caster_unit(attacker):
+			_spawn_burst(proj_origin, attacker.accent.lightened(0.2), 7)
 		projectiles.append({
 			"attacker": attacker,
 			"target": target,
-			"pos": attacker.pos + Vector2(15.0 if attacker.team == 0 else -15.0, -12.0),
-			"prev_pos": attacker.pos + Vector2(15.0 if attacker.team == 0 else -15.0, -12.0),
+			"pos": proj_origin,
+			"prev_pos": proj_origin,
 			"speed": 500.0 if attacker.projectile_type in ["laser", "bullet", "quantum"] else 350.0,
 			"dmg": dmg,
 			"is_crit": is_crit,
@@ -2195,30 +2223,213 @@ func _draw_capsule_limb(a: Vector2, b: Vector2, width: float, col: Color, outlin
 	draw_line(a, b, col, width)
 
 
+func _is_caster_unit(u: CombatUnit) -> bool:
+	if u.role == "mage":
+		return true
+	return u.def_id in [
+		"fire_shaman", "oracle_priest", "cave_totemist", "alchemist",
+		"warp_weaver", "psionic_squid", "tesla_medic",
+		"ash_mystic", "sun_pyromancer", "archmage", "aether_arcanist", "nova_psion", "subspace_magus",
+	]
+
+
+func _draw_articulated_sprite(
+	tex: Texture2D, h: float, mod: Color,
+	is_moving: bool, is_floating: bool, move_cycle: float, anim_phase: float,
+	windup: float, attack_anim: float, hit_flash: float,
+	is_boss: bool, is_caster: bool, proj_type: String, laugh_timer: float
+) -> void:
+	# Seamless 3x4 shared-vertex articulated skeletal mesh (6 strictly convex textured quads):
+	# Independently scissors left/right legs with planted stance feet + coils/whips torso & arms on swings/casts!
+	var half_w: float = h * 0.5
+	var base_x: Array[float] = [-half_w, 0.0, half_w]
+	var base_y: Array[float] = [-h, -h * 0.66, -h * 0.37, 0.0]
+	var u_coords: Array[float] = [0.0, 0.5, 1.0]
+	var v_coords: Array[float] = [0.0, 0.34, 0.63, 1.0]
+
+	var stride_amp: float = h * (0.082 if is_boss else 0.122)
+	var lift_amp: float = h * (0.042 if is_boss else 0.068)
+	var s_walk: float = sin(move_cycle) if (is_moving and not is_floating) else 0.0
+	var c_walk: float = cos(move_cycle) if (is_moving and not is_floating) else 0.0
+	var walk_on: float = 1.0 if (is_moving and not is_floating) else 0.0
+
+	var snap: float = pow(sin(attack_anim * PI), 0.55) if attack_anim > 0.0 else 0.0
+	var cleave_wave: float = sin(attack_anim * PI) if attack_anim > 0.0 else 0.0
+	var breath: float = sin(anim_phase * 1.1)
+	var hip_bob: float = -absf(s_walk) * h * (0.018 if is_boss else 0.028)
+	var is_melee: bool = (proj_type == "melee")
+	var is_gun: bool = proj_type in ["bullet", "laser", "phaser"]
+
+	# Build 4x3 deformed vertex grid (local space: +X = forward, -Y = up, Y=0 = ground line)
+	var grid: Array = []
+	for r in range(4):
+		var row_pts: Array[Vector2] = []
+		for c in range(3):
+			var px: float = base_x[c]
+			var py: float = base_y[r]
+			if r == 3:
+				# FEET ROW: genuine alternating scissor stride — swinging foot lifts while stance foot stays planted flat!
+				if c == 0:
+					px += s_walk * stride_amp
+					py -= maxf(0.0, c_walk) * lift_amp * walk_on
+					if is_melee and snap > 0.0:
+						px -= h * 0.030 * snap
+				elif c == 2:
+					px -= s_walk * stride_amp
+					py -= maxf(0.0, -c_walk) * lift_amp * walk_on
+					if is_melee and snap > 0.0:
+						px += h * 0.048 * snap
+				else:
+					px += s_walk * stride_amp * 0.14
+					py -= absf(s_walk) * h * 0.012
+			elif r == 2:
+				# HIPS / WAIST ROW: knee-bend weight transfer + billowing caster robes
+				py += hip_bob - breath * h * 0.008
+				px += c_walk * h * 0.020 * walk_on - hit_flash * h * 0.04
+				if is_caster:
+					var robe_w: float = (windup * 0.042 + snap * 0.036) * h
+					if c == 0:
+						px -= robe_w
+					elif c == 2:
+						px += robe_w * 0.65
+				elif is_melee:
+					px += (snap * 0.04 - windup * 0.03) * h
+			elif r == 1:
+				# CHEST / SHOULDERS / ARMS ROW: counter-sway + attack coil/whip/cast thrust/recoil
+				py += hip_bob - breath * h * 0.018
+				px -= c_walk * h * 0.026 * walk_on + hit_flash * h * 0.065
+				if is_caster:
+					px += (snap * 0.115 - windup * 0.035) * h
+					py -= windup * h * 0.038
+					if c == 2:
+						# Raised casting hand / staff surges upward on charge, then thrusts toward target!
+						px += snap * h * 0.068
+						py += (-windup * 0.055 - snap * 0.015) * h + sin(elapsed_time * 26.0) * 1.1 * windup
+					elif c == 0:
+						px -= snap * h * 0.025
+				elif is_melee:
+					px += (snap * 0.105 - windup * 0.080) * h
+					py += (cleave_wave * 0.032 - windup * 0.026) * h
+					if c == 2:
+						# Front weapon shoulder pulls high back on windup, then whips forward & down on swing!
+						px += (snap * 0.070 - windup * 0.045) * h
+						py += (cleave_wave * 0.065 - windup * 0.060) * h
+				elif is_gun:
+					# Aim crouch -> sharp backward kickback recoil on shot
+					px += (-snap * 0.085 + windup * 0.020) * h
+					py += (windup * 0.022 - snap * 0.015) * h
+				else:
+					# Bow / spear / sling draw -> brisk forward release
+					px += (snap * 0.088 - windup * 0.060) * h
+					if c == 0:
+						px -= windup * h * 0.045
+			else:
+				# HEAD / TOP ROW: follows torso arc cleanly
+				py += hip_bob - breath * h * 0.024
+				px -= c_walk * h * 0.032 * walk_on + hit_flash * h * 0.085
+				if is_caster:
+					px += (snap * 0.125 - windup * 0.052) * h
+					py -= (windup * 0.055 + snap * 0.015) * h
+					if c == 2:
+						py -= windup * h * 0.042
+				elif is_melee:
+					px += (snap * 0.135 - windup * 0.105) * h
+					py += (cleave_wave * 0.042 - windup * 0.032) * h
+				elif is_gun:
+					px += (-snap * 0.105 + windup * 0.015) * h
+					py -= snap * h * 0.020
+				else:
+					px += (snap * 0.105 - windup * 0.075) * h
+				if laugh_timer > 0.0:
+					var lw: float = absf(sin(elapsed_time * 14.0 + anim_phase))
+					px -= h * (0.06 + lw * 0.05)
+					py -= h * lw * 0.03
+			row_pts.append(Vector2(px, py))
+		grid.append(row_pts)
+
+	var quad_cols: PackedColorArray = PackedColorArray([mod, mod, mod, mod])
+	for r in range(3):
+		for c in range(2):
+			var p00: Vector2 = grid[r][c]
+			var p10: Vector2 = grid[r][c + 1]
+			var p11: Vector2 = grid[r + 1][c + 1]
+			var p01: Vector2 = grid[r + 1][c]
+			var pts: PackedVector2Array = PackedVector2Array([p00, p10, p11, p01])
+			var uvs: PackedVector2Array = PackedVector2Array([
+				Vector2(u_coords[c], v_coords[r]),
+				Vector2(u_coords[c + 1], v_coords[r]),
+				Vector2(u_coords[c + 1], v_coords[r + 1]),
+				Vector2(u_coords[c], v_coords[r + 1]),
+			])
+			draw_polygon(pts, quad_cols, uvs, tex)
+
+
+func _draw_mage_ground_sigil(foot_pos: Vector2, base_offset: Vector2, rx: float, col: Color, intensity: float) -> void:
+	if intensity <= 0.02:
+		return
+	var r: float = rx * (1.28 + intensity * 0.22)
+	draw_set_transform(base_offset + foot_pos, 0.0, Vector2(1.0, 0.34))
+	draw_circle(Vector2.ZERO, r * 1.08, Color(col.r, col.g, col.b, 0.16 * intensity))
+	var spin: float = elapsed_time * 2.4
+	draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, Color(col.r, col.g, col.b, 0.82 * intensity), 2.4)
+	draw_arc(Vector2.ZERO, r * 0.72, spin, spin + TAU * 0.85, 24, Color(1.0, 0.96, 0.88, 0.72 * intensity), 1.6)
+	# Counter-rotating 6-point inscribed arcane rune star
+	var tri1: PackedVector2Array = PackedVector2Array()
+	var tri2: PackedVector2Array = PackedVector2Array()
+	for i in range(4):
+		var a1: float = spin + float(i % 3) * (TAU / 3.0)
+		var a2: float = -spin + PI / 3.0 + float(i % 3) * (TAU / 3.0)
+		tri1.append(Vector2(cos(a1), sin(a1)) * (r * 0.92))
+		tri2.append(Vector2(cos(a2), sin(a2)) * (r * 0.92))
+	draw_polyline(tri1, Color(col.r, col.g, col.b, 0.65 * intensity), 1.4)
+	draw_polyline(tri2, Color(1.0, 0.95, 0.85, 0.52 * intensity), 1.2)
+	draw_set_transform(base_offset, 0.0, Vector2.ONE)
+
+
+func _draw_mage_cast_hand_fx(foot_pos: Vector2, facing: float, sprite_h: float, col: Color, windup: float, attack_anim: float, power_flash: float, base_offset: Vector2) -> void:
+	var charge: float = maxf(windup, power_flash * 0.85)
+	var cast_pt: Vector2 = foot_pos + Vector2(facing * sprite_h * (0.28 + attack_anim * 0.10), -sprite_h * (0.64 + windup * 0.06))
+	# 1. Channeling: swirling inward-converging mana wisps + swelling glowing spell orb!
+	if charge > 0.04:
+		var orb_r: float = (4.0 + charge * 9.5) * (sprite_h / 84.0)
+		draw_circle(cast_pt, orb_r * 2.1, Color(col.r, col.g, col.b, 0.24 * charge))
+		draw_circle(cast_pt, orb_r * 1.15, Color(col.r, col.g, col.b, 0.72 * charge))
+		draw_circle(cast_pt, orb_r * 0.52, Color(1.0, 1.0, 1.0, 0.92 * charge))
+		for i in range(5):
+			var phase: float = fmod(elapsed_time * 3.4 + float(i) * 0.20, 1.0)
+			var dist_r: float = lerpf(28.0, 3.0, phase) * (sprite_h / 84.0)
+			var ang: float = elapsed_time * 5.2 + float(i) * (TAU / 5.0) + phase * 1.8
+			var mp: Vector2 = cast_pt + Vector2(cos(ang), sin(ang)) * dist_r
+			draw_circle(mp, (2.2 + (1.0 - phase) * 1.8), Color(col.r, col.g, col.b, 0.80 * charge * (1.0 - phase * 0.4)))
+			draw_circle(mp, 1.2, Color(1.0, 1.0, 1.0, 0.90 * charge))
+	# 2. Spell Release: directional vertical arcane casting ring expanding in front of the caster!
+	if attack_anim > 0.05 or power_flash > 0.05:
+		var rel: float = maxf(attack_anim, power_flash)
+		var expand: float = 1.0 - rel
+		var ring_r: float = (10.0 + expand * 22.0) * (sprite_h / 84.0)
+		draw_set_transform(base_offset + cast_pt + Vector2(facing * expand * 12.0, 0.0), 0.0, Vector2(0.42, 1.0))
+		draw_arc(Vector2.ZERO, ring_r, 0.0, TAU, 24, Color(col.r, col.g, col.b, 0.88 * rel), 3.2)
+		draw_arc(Vector2.ZERO, ring_r * 0.72, 0.0, TAU, 20, Color(1.0, 1.0, 1.0, 0.85 * rel), 1.8)
+		draw_set_transform(base_offset, 0.0, Vector2.ONE)
+
+
 func _draw_unit(u: CombatUnit, base_offset: Vector2 = Vector2.ZERO) -> void:
 	var facing: float = 1.0 if u.team == 0 else -1.0
 	var is_floating: bool = u.def_id in ["boss_orbital", "boss_leviathan", "boss_wyrm", "warp_weaver", "psionic_squid", "repair_drone", "turret_pod", "rift_stalker", "quantum_wraith"]
+	var is_caster: bool = _is_caster_unit(u)
 	var is_alpha: bool = (not u.is_boss and u.unit_name.begins_with("Alpha "))
 	var hover_y: float = (sin(elapsed_time * 3.4 + float(u.uid)) * 7.5 - 12.0) if is_floating else 0.0
 
-	# Grounded locomotion stride + anticipation wind-up + weighty strike snap (feet stay planted!)
-	var step_hop: float = 0.0
-	var stride_sway: float = 0.0
-	var stride_squash: float = 0.0
-	if u.is_moving and not is_floating:
-		var s_abs: float = absf(sin(u.move_cycle))
-		step_hop = -s_abs * (1.2 if u.is_boss else 2.0)
-		stride_sway = cos(u.move_cycle) * (0.030 if u.is_boss else 0.048)
-		stride_squash = (s_abs - 0.5) * 0.045
-
-	# Pre-attack windup anticipation when close to swinging/firing
+	# Pre-attack windup anticipation (casters get a longer visible spell-channeling windup!)
+	var windup_dur: float = 0.48 if is_caster else 0.26
 	var windup: float = 0.0
-	if not u.is_moving and battle_active and u.attack_timer > 0.0 and u.attack_timer < 0.22 and u.attack_anim <= 0.05:
-		windup = clampf((0.22 - u.attack_timer) / 0.22, 0.0, 1.0)
+	if u.in_combat_range and battle_active and u.attack_timer > 0.0 and u.attack_timer < windup_dur and u.attack_anim <= 0.08:
+		windup = clampf((windup_dur - u.attack_timer) / windup_dur, 0.0, 1.0)
 
 	# Weighty grounded strike lunge curve (feet slide firmly along the floor with their shadow)
-	var strike_snap: float = pow(sin(u.attack_anim * PI), 0.70) if u.attack_anim > 0.0 else 0.0
-	var lunge: float = (strike_snap * (14.0 if u.is_boss else 10.0) - windup * 3.5) * facing
+	var strike_snap: float = pow(sin(u.attack_anim * PI), 0.65) if u.attack_anim > 0.0 else 0.0
+	var lunge_amt: float = (14.0 if u.is_boss else 11.0) if u.projectile_type == "melee" else (4.0 if is_caster else 2.5)
+	var lunge: float = (strike_snap * lunge_amt - windup * (4.0 if u.projectile_type == "melee" else 1.5)) * facing
 	var recoil: float = -u.hit_flash * 5.0 * facing
 
 	# Subtle perspective depth scale based on Y position within the ground band
@@ -2231,8 +2442,7 @@ func _draw_unit(u: CombatUnit, base_offset: Vector2 = Vector2.ZERO) -> void:
 	var ink: Color = Color(0.04, 0.05, 0.08, 0.95)
 
 	# 1. Grounded contact shadow right under boots (dark ambient occlusion core + soft outer ellipse)
-	var hop_shadow_scale: float = clampf(1.0 + step_hop * 0.018, 0.90, 1.02)
-	var shadow_rx: float = (56.0 if u.is_boss else (33.0 if is_alpha else 25.0)) * depth_scale * hop_shadow_scale
+	var shadow_rx: float = (56.0 if u.is_boss else (33.0 if is_alpha else 25.0)) * depth_scale
 	draw_set_transform(base_offset + foot_pos, 0.0, Vector2(1.0, 0.32))
 	draw_circle(Vector2.ZERO, shadow_rx * 1.04, Color(0.0, 0.0, 0.0, 0.28))
 	draw_circle(Vector2.ZERO, shadow_rx * 0.76, Color(0.0, 0.0, 0.0, 0.56))
@@ -2249,14 +2459,21 @@ func _draw_unit(u: CombatUnit, base_offset: Vector2 = Vector2.ZERO) -> void:
 		draw_arc(Vector2.ZERO, shadow_rx + 7.0, 0.0, TAU, 28, Color(1.0, 1.0, 1.0, 0.88), 2.4)
 	draw_set_transform(base_offset, 0.0, Vector2.ONE)
 
-	# 2. Render Realistic Painted Character / Boss Sprite with Planted-Foot Shear & Elastic Motion
+	# Rotating Arcane Ground Rune Sigil under casting mages!
+	if is_caster:
+		var sigil_power: float = maxf(maxf(windup, u.attack_anim * 0.9), u.cast_power_flash)
+		if sigil_power > 0.05:
+			_draw_mage_ground_sigil(foot_pos, base_offset, shadow_rx, u.accent, sigil_power)
+
+	# 2. Render Realistic Painted Character / Boss Sprite with Articulated Scissor Legs & Swing/Cast Deformation
 	var sp_info: Dictionary = _resolve_unit_sprite(u)
 	var tex: Texture2D = sp_info["tex"]
 	var base_sprite_h: float = (168.0 if u.is_boss else (98.0 if is_alpha else (94.0 if u.def_id == "war_chariot" else 84.0))) * float(sp_info["scale_mod"]) * depth_scale
+	var step_hop: float = 0.0
 
 	# Warcry golden back-aura
 	if u.team == 0 and warcry_timer > 0.0:
-		var aura_c: Vector2 = foot_pos + Vector2(0.0, -base_sprite_h * 0.48 + hover_y + step_hop)
+		var aura_c: Vector2 = foot_pos + Vector2(0.0, -base_sprite_h * 0.48 + hover_y)
 		draw_circle(aura_c, base_sprite_h * 0.44, Color(1.0, 0.82, 0.24, 0.14))
 		draw_arc(aura_c, base_sprite_h * 0.46, 0.0, TAU, 24, Color(1.0, 0.86, 0.28, 0.65), 2.5)
 
@@ -2273,34 +2490,29 @@ func _draw_unit(u: CombatUnit, base_offset: Vector2 = Vector2.ZERO) -> void:
 			mod = mod.lerp(Color(0.70, 0.85, 1.0), 0.35)
 		if u.burn_timer > 0.0:
 			mod = mod.lerp(Color(1.0, 0.56, 0.30), 0.28)
+		if is_caster and (windup > 0.2 or u.cast_power_flash > 0.1):
+			mod = mod.lerp(u.accent.lightened(0.45), maxf(windup * 0.22, u.cast_power_flash * 0.30))
 		if u.hit_flash > 0.0:
 			mod = mod.lerp(Color(1.85, 1.85, 1.85, 1.0), u.hit_flash * 0.75)
 
-		# Living breathing + crouch windup + attack stretch + tightly clamped planted-foot torso shear
-		var breath: float = sin(u.anim_phase * 1.05)
-		var sy: float = clampf(1.0 + breath * 0.025 + stride_squash - windup * 0.055 + strike_snap * 0.045 - u.hit_flash * 0.05, 0.93, 1.07)
-		var sx: float = clampf(1.0 - breath * 0.018 - stride_squash * 0.6 + windup * 0.045 + strike_snap * 0.035 + u.hit_flash * 0.05, 0.93, 1.07)
-		var idle_sway: float = sin(u.anim_phase * 0.68 + float(u.uid)) * 0.024
-		var lean: float = clampf(idle_sway + stride_sway + facing * (strike_snap * 0.14 - windup * 0.10 - u.hit_flash * 0.12), -0.15, 0.15)
 		var laugh_hop: float = 0.0
 		if u.laugh_timer > 0.0:
-			var l_wave: float = absf(sin(elapsed_time * 14.0 + float(u.uid)))
-			laugh_hop = -l_wave * (4.5 if u.is_boss else 3.8)
-			sy = clampf(1.0 + (l_wave - 0.4) * 0.08, 0.94, 1.07)
-			sx = clampf(1.0 - (l_wave - 0.4) * 0.06, 0.94, 1.07)
-			# Throw head back in a smug victory laugh while keeping boots grounded
-			lean = clampf(-facing * (0.09 + l_wave * 0.06), -0.15, 0.15)
+			laugh_hop = -absf(sin(elapsed_time * 14.0 + float(u.uid))) * (4.2 if u.is_boss else 3.4)
 		# Sink sprite bottom slightly into the contact shadow so boots sit firmly on the floor
 		var foot_sink: float = base_sprite_h * 0.045
-		var pivot: Vector2 = base_offset + foot_pos + Vector2(0.0, hover_y + step_hop + laugh_hop + foot_sink)
-		var xform: Transform2D = Transform2D(Vector2(facing * sx, 0.0), Vector2(-lean, sy), pivot)
+		var pivot: Vector2 = base_offset + foot_pos + Vector2(0.0, hover_y + laugh_hop + foot_sink)
+		var xform: Transform2D = Transform2D(Vector2(facing, 0.0), Vector2(0.0, 1.0), pivot)
 		draw_set_transform_matrix(xform)
 		if u.team == 0 and u.squad_slot >= 0:
 			GearRenderer.draw_back_gear(self, u.squad_slot, base_sprite_h, elapsed_time, u.move_cycle)
-		var dst_rect: Rect2 = Rect2(-base_sprite_h * 0.5, -base_sprite_h, base_sprite_h, base_sprite_h)
-		draw_texture_rect(tex, dst_rect, false, mod)
+		_draw_articulated_sprite(
+			tex, base_sprite_h, mod,
+			u.is_moving, is_floating, u.move_cycle, u.anim_phase,
+			windup, u.attack_anim, u.hit_flash,
+			u.is_boss, is_caster, u.projectile_type, u.laugh_timer
+		)
 		if u.team == 0 and u.squad_slot >= 0:
-			GearRenderer.draw_front_gear(self, u.squad_slot, base_sprite_h, elapsed_time, u.attack_anim)
+			GearRenderer.draw_front_gear(self, u.squad_slot, base_sprite_h, elapsed_time, u.attack_anim, windup, is_caster)
 		draw_set_transform(base_offset, 0.0, Vector2.ONE)
 
 		# Crisp mocking speech bubble over laughing victorious enemies after a wipe!
@@ -2318,18 +2530,23 @@ func _draw_unit(u: CombatUnit, base_offset: Vector2 = Vector2.ZERO) -> void:
 			]), Color(0.98, 0.96, 0.90, 0.95))
 			draw_string(font_l, Vector2(bx_l, by_l + 15.0), u.laugh_text, HORIZONTAL_ALIGNMENT_CENTER, bw_l, 11, Color(0.12, 0.06, 0.06))
 
+		# Dedicated Mage Spellcasting VFX (converging mana wisps, growing spell orb, directional casting ring!)
+		if is_caster:
+			_draw_mage_cast_hand_fx(foot_pos, facing, base_sprite_h, u.accent, windup, u.attack_anim, u.cast_power_flash, base_offset)
 		# Living ambient weapon/energy shimmer on elemental & futuristic units
-		var mid_c: Vector2 = foot_pos + Vector2(facing * base_sprite_h * 0.22, -base_sprite_h * 0.56 + hover_y + step_hop)
+		var mid_c: Vector2 = foot_pos + Vector2(facing * base_sprite_h * 0.22, -base_sprite_h * 0.56 + hover_y)
 		if u.def_id == "fire_shaman":
 			var fl: float = 0.7 + 0.3 * sin(elapsed_time * 15.0 + float(u.uid))
 			draw_circle(mid_c + Vector2(facing * 6.0, -14.0), 14.0 * fl, Color(1.0, 0.52, 0.14, 0.26 * fl))
-		elif u.def_id in ["oracle_priest", "cave_totemist", "warp_weaver", "psionic_squid"] or u.role == "mage":
+		elif is_caster:
 			var gl: float = 0.65 + 0.35 * sin(elapsed_time * 5.0 + float(u.uid))
-			draw_circle(mid_c, 16.0 * gl, Color(u.accent.r, u.accent.g, u.accent.b, 0.24 * gl))
-		elif u.attack_anim > 0.55 and u.projectile_type != "melee":
-			# Bright muzzle / cast flash at weapon tip on ranged attacks!
-			draw_circle(mid_c + Vector2(facing * 10.0, 4.0), 12.0 * u.attack_anim, Color(u.accent.r, u.accent.g, u.accent.b, 0.65 * u.attack_anim))
-			draw_circle(mid_c + Vector2(facing * 10.0, 4.0), 5.0 * u.attack_anim, Color(1.0, 1.0, 1.0, 0.85 * u.attack_anim))
+			draw_circle(mid_c, 14.0 * gl, Color(u.accent.r, u.accent.g, u.accent.b, 0.20 * gl))
+		elif u.attack_anim > 0.45 and u.projectile_type != "melee":
+			# Bright directional muzzle / bow release flash on ranged attacks!
+			var muzzle_p: Vector2 = mid_c + Vector2(facing * 14.0, 2.0)
+			draw_circle(muzzle_p, 14.0 * u.attack_anim, Color(u.accent.r, u.accent.g, u.accent.b, 0.68 * u.attack_anim))
+			draw_circle(muzzle_p, 5.5 * u.attack_anim, Color(1.0, 1.0, 1.0, 0.90 * u.attack_anim))
+			draw_line(muzzle_p, muzzle_p + Vector2(facing * 18.0 * u.attack_anim, 0.0), Color(1.0, 0.96, 0.78, 0.85 * u.attack_anim), 2.8)
 	else:
 		_draw_outlined_circle(foot_pos + Vector2(0, -34.0), 18.0, u.color)
 
@@ -2371,15 +2588,38 @@ func _draw_unit(u: CombatUnit, base_offset: Vector2 = Vector2.ZERO) -> void:
 
 
 func _draw_projectiles_and_vfx() -> void:
-	# Weapon melee slash smears
+	# Dynamic tapered crescent weapon slash smears (sweep smoothly through the cleave arc!)
 	for sl in slash_arcs:
 		var alpha: float = clampf(float(sl["life"]) / float(sl["max_life"]), 0.0, 1.0)
+		var progress: float = 1.0 - alpha
 		var col: Color = sl["color"]
 		var facing: float = float(sl["facing"])
-		var a0: float = -1.25 if facing > 0.0 else PI - 1.25
-		var a1: float = 1.25 if facing > 0.0 else PI + 1.25
-		draw_arc(sl["pos"], float(sl["radius"]), a0, a1, 14, Color(col.r, col.g, col.b, alpha * 0.85), 6.5 * alpha)
-		draw_arc(sl["pos"], float(sl["radius"]) * 0.88, a0, a1, 14, Color(1.0, 1.0, 1.0, alpha), 2.5 * alpha)
+		var style: String = String(sl.get("style", "normal"))
+		var center: Vector2 = sl["pos"]
+		var rad: float = float(sl["radius"]) * (0.92 + progress * 0.22)
+		var base_dir: float = 0.0 if facing > 0.0 else PI
+		var sweep_sign: float = -facing if style == "rogue_rev" else facing
+		var head_a: float = base_dir + sweep_sign * lerpf(-1.28, 1.18, minf(1.0, progress * 1.45))
+		var tail_a: float = base_dir + sweep_sign * lerpf(-1.38, 0.35, progress)
+		var segs: int = 10
+		var outer_pts: PackedVector2Array = PackedVector2Array()
+		var inner_pts: PackedVector2Array = PackedVector2Array()
+		var max_thick: float = (18.0 if style == "boss" else (13.0 if style == "cleave" else 10.5)) * alpha
+		for si in range(segs + 1):
+			var frac: float = float(si) / float(segs)
+			var ang: float = lerpf(tail_a, head_a, frac)
+			var taper: float = sin(frac * PI) * (0.35 + 0.65 * frac)
+			var nvec: Vector2 = Vector2(cos(ang), sin(ang))
+			outer_pts.append(center + nvec * (rad + max_thick * 0.45 * taper))
+			inner_pts.append(center + nvec * maxf(4.0, rad - max_thick * taper))
+		var crescent: PackedVector2Array = PackedVector2Array()
+		for p_out in outer_pts:
+			crescent.append(p_out)
+		for si in range(inner_pts.size() - 1, -1, -1):
+			crescent.append(inner_pts[si])
+		if crescent.size() >= 6:
+			draw_colored_polygon(crescent, Color(col.r, col.g, col.b, alpha * 0.72))
+			draw_polyline(outer_pts, Color(1.0, 0.98, 0.90, alpha * 0.95), 2.4 * alpha)
 
 	# Beams (Phasers, Lightning, Orbital Strikes)
 	for b in beams:

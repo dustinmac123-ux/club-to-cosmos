@@ -79,7 +79,7 @@ static func draw_back_gear(canvas: CanvasItem, slot_idx: int, sprite_h: float, t
 			canvas.draw_circle(mp, 2.0 * s, Color(0.92, 0.98, 1.0, 0.72))
 
 
-static func draw_front_gear(canvas: CanvasItem, slot_idx: int, sprite_h: float, t: float, attack_anim: float = 0.0) -> void:
+static func draw_front_gear(canvas: CanvasItem, slot_idx: int, sprite_h: float, t: float, attack_anim: float = 0.0, windup: float = 0.0, is_caster: bool = false) -> void:
 	if slot_idx < 0:
 		return
 	var s: float = sprite_h / 84.0
@@ -96,21 +96,25 @@ static func draw_front_gear(canvas: CanvasItem, slot_idx: int, sprite_h: float, 
 			_draw_armor_visual(canvas, vis_a, head_p, s, col_a, ink, t)
 			_draw_gem_pips(canvas, _collect_gem_colors(armor), head_p + Vector2(0.0, -4.0 * s), s, t)
 
-	# --- 2. EQUIPPED WEAPON (held on front weapon hand, swings on attack!) ---
+	# --- 2. EQUIPPED WEAPON (held on front weapon hand, coils back on windup & whips through a full cleave arc!) ---
 	var weapon: Dictionary = GameState.get_equipped_gear(slot_idx, "weapon")
 	if not weapon.is_empty():
 		var tpl_w: Dictionary = GameDatabase.get_gear_template(String(weapon.get("tpl_id", "")))
 		if not tpl_w.is_empty():
 			var vis_w: String = String(tpl_w.get("visual", "spiked_club"))
 			var col_w: Color = tpl_w.get("color", Color.WHITE)
-			var swing: float = sin(attack_anim * PI)
-			var hand_p: Vector2 = Vector2((22.0 + swing * 10.0) * s, (-42.0 - swing * 6.0) * s)
+			var swing_snap: float = pow(sin(attack_anim * PI), 0.65) if attack_anim > 0.0 else 0.0
+			var hand_p: Vector2
+			if is_caster:
+				hand_p = Vector2((20.0 + swing_snap * 11.0 - windup * 3.0) * s, (-44.0 - windup * 10.0 - swing_snap * 4.0) * s)
+			else:
+				hand_p = Vector2((21.0 + swing_snap * 13.0 - windup * 9.0) * s, (-42.0 - windup * 11.0 + swing_snap * 9.0) * s)
 			var w_upg: int = int(weapon.get("upgrade_lvl", 0))
 			if w_upg >= 2:
 				var sheen_r: float = (11.0 + minf(8.0, float(w_upg) * 1.4)) * s
 				var sheen_a: float = 0.22 + 0.10 * sin(t * 6.0)
 				canvas.draw_circle(hand_p + Vector2(12.0 * s, -12.0 * s), sheen_r, Color(1.0, 0.88, 0.38, sheen_a))
-			_draw_weapon_visual(canvas, vis_w, hand_p, s, col_w, ink, t, swing)
+			_draw_weapon_visual(canvas, vis_w, hand_p, s, col_w, ink, t, swing_snap, windup, is_caster)
 			_draw_gem_pips(canvas, _collect_gem_colors(weapon), hand_p + Vector2(6.0 * s, -12.0 * s), s, t)
 
 	# --- 3. EQUIPPED TRINKET (floating/orbiting charm near shoulder/hip) ---
@@ -225,10 +229,16 @@ static func _draw_armor_visual(canvas: CanvasItem, vis: String, p: Vector2, s: f
 			canvas.draw_circle(p, 10.0 * s, col)
 
 
-static func _draw_weapon_visual(canvas: CanvasItem, vis: String, p: Vector2, s: float, col: Color, ink: Color, t: float, swing: float) -> void:
-	var tilt: float = swing * 0.75
-	var dir: Vector2 = Vector2(cos(-0.65 + tilt), sin(-0.65 + tilt))
+static func _draw_weapon_visual(canvas: CanvasItem, vis: String, p: Vector2, s: float, col: Color, ink: Color, t: float, swing: float, windup: float = 0.0, is_caster: bool = false) -> void:
+	var tilt: float = (swing * 0.55 - windup * 0.32) if is_caster else (swing * 1.55 - windup * 0.85)
+	var base_ang: float = -0.78 + tilt
+	var dir: Vector2 = Vector2(cos(base_ang), sin(base_ang))
 	var perp: Vector2 = Vector2(-dir.y, dir.x)
+	# Crisp motion-blur weapon swoosh trail during melee cleave swing
+	if swing > 0.18 and not is_caster and vis != "aether_rifle":
+		var trail_r: float = 28.0 * s
+		canvas.draw_arc(p, trail_r, base_ang - 1.15 * swing, base_ang, 10, Color(col.r, col.g, col.b, 0.36 * swing), 7.5 * s * swing)
+		canvas.draw_arc(p, trail_r * 0.92, base_ang - 0.85 * swing, base_ang, 10, Color(1.0, 0.98, 0.90, 0.58 * swing), 2.8 * s * swing)
 	match vis:
 		"spiked_club":
 			# Tapered heavy prehistoric war-club with jagged staggered flint teeth (no cross silhouette)
