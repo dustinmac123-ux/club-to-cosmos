@@ -490,7 +490,7 @@ func _launch_current_wave() -> void:
 	current_era = mini(wave_era, GameState.get_max_researched_era())
 	_apply_era_ui_theme(current_era)
 	var do_full_heal: bool = _is_run_first_wave
-	var respite_heal: float = (0.55 if _last_wave_was_boss else 0.28) + GameState.get_meta_respite_heal_bonus() + _draft_extra_heal
+	var respite_heal: float = (0.45 if _last_wave_was_boss else 0.18) + GameState.get_meta_respite_heal_bonus() + _draft_extra_heal
 	_is_run_first_wave = false
 	_last_wave_was_boss = false
 	_draft_extra_heal = 0.0

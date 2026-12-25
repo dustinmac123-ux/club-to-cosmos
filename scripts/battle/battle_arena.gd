@@ -15,13 +15,13 @@ signal skill_state_changed(cooldown_left: float, cooldown_total: float)
 signal unit_clicked(unit: CombatUnit)
 signal powers_changed
 
-# Continuous Age-Bump scaling curve:
-# Each new Era starts right at ~0.9x-1.1x of the previous Era's Boss (zero cliff drop!)
-# and ramps smoothly across its waves so every Age is an exciting multi-run climb.
-const ERA_BASE_HP_MULT: Array[float] = [1.0, 16.0, 320.0, 7400.0, 185000.0, 5000000.0]
-const ERA_BASE_ATK_MULT: Array[float] = [1.0, 3.6, 15.0, 68.0, 330.0, 1700.0]
-const ERA_HP_SPANS: Array[float] = [13.5, 21.0, 26.0, 32.0, 38.0, 45.0]
-const ERA_ATK_SPANS: Array[float] = [4.5, 5.6, 6.5, 7.4, 8.4, 9.4]
+# Tight "Upgrade or Die" Age-Bump scaling curve:
+# Every wave escalates firmly so coasting without upgrading gets you overwhelmed,
+# Champions & Bosses pack real punch, and each new Era hits hard!
+const ERA_BASE_HP_MULT: Array[float] = [1.0, 26.0, 950.0, 32000.0, 1200000.0, 48000000.0]
+const ERA_BASE_ATK_MULT: Array[float] = [1.0, 5.2, 32.0, 180.0, 1080.0, 6800.0]
+const ERA_HP_SPANS: Array[float] = [18.0, 28.0, 36.0, 44.0, 54.0, 68.0]
+const ERA_ATK_SPANS: Array[float] = [6.2, 7.8, 9.2, 10.8, 12.6, 14.8]
 
 const ERA_BG_PATHS: Array[String] = [
 	"res://assets/backgrounds/era_0.jpg",
@@ -112,6 +112,8 @@ var reinforcement_queue: Array[Dictionary] = []
 var reinforcement_timer: float = 0.0
 var wave_total_enemies: int = 0
 var wave_enemies_slain: int = 0
+var wave_elapsed: float = 0.0
+var _frenzy_announced: bool = false
 var hovered_unit: CombatUnit = null
 var selected_unit: CombatUnit = null
 var _mouse_pos: Vector2 = Vector2.ZERO
@@ -403,6 +405,8 @@ func setup_wave(wave: int, era_idx: int, squad: Array[CombatUnit], active_relics
 	reinforcement_timer = 0.0
 	wave_total_enemies = 0
 	wave_enemies_slain = 0
+	wave_elapsed = 0.0
+	_frenzy_announced = false
 	_ally_attack_counter = 0
 	_pending_next_wave = false
 	_pending_wipe_taunt = false
@@ -495,12 +499,12 @@ func _spawn_enemies(wave: int, era_idx: int, area_w: float, ground_top: float, g
 	var base_atk_m: float = ERA_BASE_ATK_MULT[e_clamp]
 	var hp_span: float = ERA_HP_SPANS[e_clamp]
 	var atk_span: float = ERA_ATK_SPANS[e_clamp]
-	# Inviting Wave 1-3 opener so fresh Gen 1 clears W1-2, buys Draft #1, and hooks immediately!
-	var opener_hp: float = 0.40 if wave == 1 else (0.58 if wave == 2 else (0.78 if wave == 3 else 1.0))
-	var opener_atk: float = 0.50 if wave == 1 else (0.66 if wave == 2 else (0.82 if wave == 3 else 1.0))
+	# Crisp Wave 1-2 ramp: W1 is winnable with unit powers, W2+ punishes not upgrading!
+	var opener_hp: float = 0.65 if wave == 1 else (0.84 if wave == 2 else 1.0)
+	var opener_atk: float = 0.68 if wave == 1 else (0.86 if wave == 2 else 1.0)
 
-	var hp_scale: float = base_hp_m * pow(hp_span, minf(progress, 1.0)) * pow(1.35, float(overtime)) * opener_hp
-	var atk_scale: float = base_atk_m * pow(atk_span, minf(progress, 1.0)) * pow(1.22, float(overtime)) * opener_atk
+	var hp_scale: float = base_hp_m * pow(hp_span, minf(progress, 1.0)) * pow(1.38, float(overtime)) * opener_hp
+	var atk_scale: float = base_atk_m * pow(atk_span, minf(progress, 1.0)) * pow(1.25, float(overtime)) * opener_atk
 
 	var pool: Array = GameDatabase.ENEMY_POOLS.get(era_idx, GameDatabase.ENEMY_POOLS[0])
 	if is_boss_wave:
@@ -508,7 +512,7 @@ func _spawn_enemies(wave: int, era_idx: int, area_w: float, ground_top: float, g
 		var initial_vanguard: int = 2
 		for i in range(initial_vanguard):
 			var def: Dictionary = pool[i % pool.size()]
-			var minion: CombatUnit = CombatUnit.create_from_def(def, 1, hp_scale * 0.65, atk_scale * 0.68)
+			var minion: CombatUnit = CombatUnit.create_from_def(def, 1, hp_scale * 0.72, atk_scale * 0.74)
 			var y: float = lerpf(ground_top + 18.0, ground_bot - 16.0, 0.30 if i == 0 else 0.72)
 			minion.pos = Vector2(area_w + 18.0 + float(i) * 28.0, y)
 			minion.home_pos = minion.pos
@@ -519,18 +523,18 @@ func _spawn_enemies(wave: int, era_idx: int, area_w: float, ground_top: float, g
 		for _p in range(pre_boss_count):
 			reinforcement_queue.append({
 				"def": pool[randi() % pool.size()],
-				"hp_scale": hp_scale * 0.65,
-				"atk_scale": atk_scale * 0.68,
+				"hp_scale": hp_scale * 0.72,
+				"atk_scale": atk_scale * 0.74,
 				"is_alpha": false,
 				"is_boss": false,
 			})
 
-		# Epoch Boss stomps in for the climax (genuinely tougher than pre-boss waves!)
+		# Epoch Boss stomps in for the climax (true upgrade-check boss!)
 		var boss_def: Dictionary = GameDatabase.BOSSES.get(era_idx, GameDatabase.BOSSES[0])
 		reinforcement_queue.append({
 			"def": boss_def,
-			"hp_scale": hp_scale * 1.45,
-			"atk_scale": atk_scale * 1.15,
+			"hp_scale": hp_scale * 1.65,
+			"atk_scale": atk_scale * 1.30,
 			"is_alpha": false,
 			"is_boss": true,
 		})
@@ -538,15 +542,15 @@ func _spawn_enemies(wave: int, era_idx: int, area_w: float, ground_top: float, g
 		for _e in range(boss_escorts):
 			reinforcement_queue.append({
 				"def": pool[randi() % pool.size()],
-				"hp_scale": hp_scale * 0.62,
-				"atk_scale": atk_scale * 0.65,
+				"hp_scale": hp_scale * 0.68,
+				"atk_scale": atk_scale * 0.72,
 				"is_alpha": false,
 				"is_boss": false,
 			})
 		reinforcement_timer = 2.6
 	else:
-		# Smooth marching wave packs: 4 foes on W1 scaling cleanly to 16 max (never eclipsing the Boss!)
-		var total_count: int = clampi(4 + int(float(rel_idx) * 0.55) + era_idx + (2 if is_champion_wave else 0), 4, 16)
+		# Escalating marching wave packs: 5 foes on W1 -> 18 max (Alpha Champions pack extra punch!)
+		var total_count: int = clampi(5 + int(float(rel_idx) * 0.65) + era_idx + (2 if is_champion_wave else 0), 5, 18)
 		var vanguard_count: int = mini(total_count, 2 if wave <= 2 else 3)
 		for i in range(vanguard_count):
 			var def: Dictionary = pool[randi() % pool.size()]
@@ -566,8 +570,8 @@ func _spawn_enemies(wave: int, era_idx: int, area_w: float, ground_top: float, g
 			var is_a: bool = (r_idx == alpha_slot)
 			reinforcement_queue.append({
 				"def": pool[randi() % pool.size()],
-				"hp_scale": hp_scale * (1.75 if is_a else 1.0),
-				"atk_scale": atk_scale * (1.28 if is_a else 1.0),
+				"hp_scale": hp_scale * (2.10 if is_a else 1.0),
+				"atk_scale": atk_scale * (1.45 if is_a else 1.0),
 				"is_alpha": is_a,
 				"is_boss": false,
 			})
@@ -1068,6 +1072,13 @@ func _process(delta: float) -> void:
 	# Continuous endless-march scrolling: brisk when advancing between packs/waves, steady forward push during combat!
 	var any_engaged: bool = false
 	if battle_active:
+		wave_elapsed += sim_dt
+		if wave_elapsed >= 24.0 and not _frenzy_announced:
+			_frenzy_announced = true
+			var fb: Vector2 = _get_bounds()
+			var fband: Vector2 = _get_ground_band(fb.y)
+			shake_intensity = maxf(shake_intensity, 5.5)
+			_spawn_floating_text(Vector2(fb.x * 0.60, fband.x - 16.0), "ONSLAUGHT FRENZY! (UPGRADE OR DIE!)", Color(1.0, 0.28, 0.24), true)
 		for u in player_units:
 			if not u.alive:
 				continue
@@ -1375,6 +1386,9 @@ func _perform_attack(attacker: CombatUnit, target: CombatUnit, allies: Array[Com
 func _execute_single_attack(attacker: CombatUnit, target: CombatUnit, allies: Array[CombatUnit], foes: Array[CombatUnit]) -> void:
 	var dmg: float = attacker.atk * randf_range(0.92, 1.08)
 	var is_crit: bool = false
+	if attacker.team == 1 and wave_elapsed > 24.0:
+		# Onslaught Frenzy: enemies ramp +8% damage per second if a wave drags past 24s!
+		dmg *= 1.0 + (wave_elapsed - 24.0) * 0.08
 
 	if attacker.team == 0:
 		var a_gb: Dictionary = GameState.get_slot_gear_bonuses(attacker.squad_slot)
