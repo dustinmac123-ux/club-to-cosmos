@@ -490,8 +490,11 @@ func _refresh_equipped_cards() -> void:
 			card.add_theme_stylebox_override("panel", _make_style(rcol.darkened(0.82), rcol, 2, 7, 6))
 
 			var top_r: HBoxContainer = HBoxContainer.new()
+			top_r.add_theme_constant_override("separation", 4)
+			var upg_lvl: int = int(item.get("upgrade_lvl", 0))
+			var upg_tag: String = (" +%d" % upg_lvl) if upg_lvl > 0 else ""
 			var nlbl: Label = Label.new()
-			nlbl.text = "%s: %s (%s)" % [String(labels[eq_slot]), String(tpl.get("name", "Gear")), String(rdef["name"])]
+			nlbl.text = "%s: %s%s (%s)" % [String(labels[eq_slot]), String(tpl.get("name", "Gear")), upg_tag, String(rdef["name"])]
 			nlbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			nlbl.clip_text = true
 			nlbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -499,9 +502,33 @@ func _refresh_equipped_cards() -> void:
 			nlbl.add_theme_color_override("font_color", rcol.lightened(0.22))
 			top_r.add_child(nlbl)
 
+			var upg_cost: float = GameState.get_gear_upgrade_cost(item)
+			var can_upg: bool = GameState.gold >= upg_cost
+			var upg_btn: Button = Button.new()
+			upg_btn.text = "▲ +%d (%sG)" % [upg_lvl + 1, FormatUtil.format_num(upg_cost)]
+			upg_btn.tooltip_text = "Upgrade %s with Gold (+15%% base gear stats per level!)" % String(tpl.get("name", "Gear"))
+			upg_btn.custom_minimum_size = Vector2(88, 22)
+			upg_btn.disabled = not can_upg
+			upg_btn.add_theme_font_size_override("font_size", 10)
+			if can_upg:
+				upg_btn.add_theme_stylebox_override("normal", _make_style(Color(0.26, 0.20, 0.05), Color(1.0, 0.84, 0.28), 1, 5, 3))
+				upg_btn.add_theme_stylebox_override("hover", _make_style(Color(0.38, 0.29, 0.08), Color(1.0, 0.94, 0.50), 1, 5, 3))
+			else:
+				upg_btn.add_theme_stylebox_override("disabled", _make_style(Color(0.08, 0.09, 0.12), Color(0.26, 0.28, 0.34), 1, 5, 3))
+			upg_btn.pressed.connect(func() -> void:
+				if GameState.upgrade_equipped_gear(selected_slot, eq_slot):
+					preview_widget.trigger_preview_swing()
+					AudioManager.play_sfx("heal", -8.0, 0.04, 0.08)
+					var new_lvl: int = int(GameState.get_equipped_gear(selected_slot, eq_slot).get("upgrade_lvl", 1))
+					_set_toast("Upgraded %s to +%d! (+%d%% base stats)" % [String(tpl.get("name", "Gear")), new_lvl, new_lvl * 15], Color(1.0, 0.88, 0.34))
+					equipment_changed.emit()
+					refresh_all()
+			)
+			top_r.add_child(upg_btn)
+
 			var ubtn: Button = Button.new()
 			ubtn.text = "Unequip"
-			ubtn.custom_minimum_size = Vector2(64, 22)
+			ubtn.custom_minimum_size = Vector2(58, 22)
 			ubtn.add_theme_font_size_override("font_size", 10)
 			ubtn.pressed.connect(func() -> void:
 				if GameState.unequip_item(selected_slot, eq_slot):
@@ -630,7 +657,9 @@ func _refresh_bag() -> void:
 				sock_str += "  ◆×%d" % int(item.get("gem_slots", 0))
 			if int(item.get("flair_slots", 0)) > 0:
 				sock_str += "  ★×%d" % int(item.get("flair_slots", 0))
-			title_l.text = "[%s] %s (%s)%s" % [String(item.get("slot", "weapon")).to_upper(), String(tpl.get("name", "Gear")), String(rdef["name"]), sock_str]
+			var b_upg: int = int(item.get("upgrade_lvl", 0))
+			var b_upg_str: String = (" +%d" % b_upg) if b_upg > 0 else ""
+			title_l.text = "[%s] %s%s (%s)%s" % [String(item.get("slot", "weapon")).to_upper(), String(tpl.get("name", "Gear")), b_upg_str, String(rdef["name"]), sock_str]
 			title_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			title_l.clip_text = true
 			title_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

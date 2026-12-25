@@ -551,6 +551,7 @@ func roll_gear_item(era_idx: int, forced_slot: String = "", min_rarity: String =
 		"flair_slots": flair_slots,
 		"gems": [],
 		"flair": "",
+		"upgrade_lvl": 0,
 	}
 
 
@@ -642,7 +643,8 @@ func salvage_item(item_uid: int) -> Dictionary:
 		inventory_flair.append(fl)
 	var rdef: Dictionary = GameDatabase.get_rarity(String(item.get("rarity", "common")))
 	var era_i: int = int(item.get("era", 0))
-	var g_gain: float = floorf(float(rdef.get("salvage_gold", 12.0)) * pow(1.65, float(era_i)))
+	var upg_l: int = int(item.get("upgrade_lvl", 0))
+	var g_gain: float = floorf(float(rdef.get("salvage_gold", 12.0)) * pow(1.65, float(era_i)) * (1.0 + 0.35 * float(upg_l)))
 	var mat_def: Dictionary = GameDatabase.get_material_for_era(era_i)
 	var r_rank: int = int(rdef.get("rank", 1))
 	var mat_cnt: int = 1 if r_rank <= 2 else (2 if r_rank <= 4 else 3)
@@ -831,6 +833,37 @@ func craft_random_flair(era_idx: int) -> String:
 	return fid
 
 
+func get_gear_upgrade_cost(item: Dictionary) -> float:
+	if item.is_empty():
+		return 999999.0
+	var era_i: int = int(item.get("era", 0))
+	var rdef: Dictionary = GameDatabase.get_rarity(String(item.get("rarity", "common")))
+	var r_rank: int = int(rdef.get("rank", 1))
+	var lvl: int = int(item.get("upgrade_lvl", 0))
+	return maxf(15.0, floorf(20.0 * pow(1.55, float(era_i)) * (1.0 + 0.22 * float(r_rank)) * pow(1.48, float(lvl))))
+
+
+func can_upgrade_equipped(slot_idx: int, equip_slot: String) -> bool:
+	var item: Dictionary = get_equipped_gear(slot_idx, equip_slot)
+	if item.is_empty():
+		return false
+	return gold >= get_gear_upgrade_cost(item)
+
+
+func upgrade_equipped_gear(slot_idx: int, equip_slot: String) -> bool:
+	var item: Dictionary = get_equipped_gear(slot_idx, equip_slot)
+	if item.is_empty():
+		return false
+	var cost: float = get_gear_upgrade_cost(item)
+	if gold < cost:
+		return false
+	gold -= cost
+	item["upgrade_lvl"] = int(item.get("upgrade_lvl", 0)) + 1
+	save_game()
+	armory_changed.emit()
+	return true
+
+
 func get_item_stats(item: Dictionary) -> Dictionary:
 	var out: Dictionary = {
 		"atk_pct": 0.0, "hp_pct": 0.0, "spd_pct": 0.0,
@@ -843,7 +876,8 @@ func get_item_stats(item: Dictionary) -> Dictionary:
 	if tpl.is_empty():
 		return out
 	var rdef: Dictionary = GameDatabase.get_rarity(String(item.get("rarity", "common")))
-	var mult: float = float(rdef.get("stat_mult", 1.0))
+	var upg_lvl: int = int(item.get("upgrade_lvl", 0))
+	var mult: float = float(rdef.get("stat_mult", 1.0)) * (1.0 + 0.15 * float(upg_lvl))
 	for k in out.keys():
 		if tpl.has(k):
 			out[k] = float(out[k]) + float(tpl[k]) * mult

@@ -105,6 +105,11 @@ static func draw_front_gear(canvas: CanvasItem, slot_idx: int, sprite_h: float, 
 			var col_w: Color = tpl_w.get("color", Color.WHITE)
 			var swing: float = sin(attack_anim * PI)
 			var hand_p: Vector2 = Vector2((22.0 + swing * 10.0) * s, (-42.0 - swing * 6.0) * s)
+			var w_upg: int = int(weapon.get("upgrade_lvl", 0))
+			if w_upg >= 2:
+				var sheen_r: float = (11.0 + minf(8.0, float(w_upg) * 1.4)) * s
+				var sheen_a: float = 0.22 + 0.10 * sin(t * 6.0)
+				canvas.draw_circle(hand_p + Vector2(12.0 * s, -12.0 * s), sheen_r, Color(1.0, 0.88, 0.38, sheen_a))
 			_draw_weapon_visual(canvas, vis_w, hand_p, s, col_w, ink, t, swing)
 			_draw_gem_pips(canvas, _collect_gem_colors(weapon), hand_p + Vector2(6.0 * s, -12.0 * s), s, t)
 
