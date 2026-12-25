@@ -470,9 +470,9 @@ func setup_wave(wave: int, era_idx: int, squad: Array[CombatUnit], active_relics
 		else:
 			back_list.append(u)
 
-	_place_column(front_list, area_w * 0.30, ground_top, ground_bot, full_heal)
-	_place_column(mid_list, area_w * 0.21, ground_top, ground_bot, full_heal)
-	_place_column(back_list, area_w * 0.12, ground_top, ground_bot, full_heal)
+	_place_column(front_list, area_w * 0.36, ground_top, ground_bot, full_heal)
+	_place_column(mid_list, area_w * 0.23, ground_top, ground_bot, full_heal)
+	_place_column(back_list, area_w * 0.11, ground_top, ground_bot, full_heal)
 
 	for u in player_units:
 		var g_b: Dictionary = GameState.get_slot_gear_bonuses(u.squad_slot)
@@ -506,13 +506,36 @@ func _place_column(units: Array[CombatUnit], col_x: float, top_y: float, bot_y: 
 	for i in range(count):
 		var t: float = 0.5 if count == 1 else float(i) / float(count - 1)
 		var y: float = lerpf(top_y + 4.0, bot_y - 4.0, t)
-		var x_jitter: float = (i % 2) * 14.0 - 7.0
+		var x_jitter: float = ((i % 2) * 2.0 - 1.0) * 18.0 if count > 1 else 0.0
 		var target_pt: Vector2 = Vector2(col_x + x_jitter, y)
 		units[i].home_pos = target_pt
 		if snap_pos or units[i].pos == Vector2.ZERO:
 			units[i].pos = target_pt
 		else:
 			units[i].pos.y = clampf(units[i].pos.y, top_y, bot_y)
+
+
+func _pick_open_lane_y(existing: Array[CombatUnit], ref_x: float, band: Vector2) -> float:
+	# Sample 5 vertical depth lanes across the floor and pick the least crowded one near ref_x!
+	var best_y: float = lerpf(band.x + 5.0, band.y - 5.0, 0.5)
+	var best_score: float = -1.0
+	for li in range(5):
+		var frac: float = float(li) / 4.0
+		var cand_y: float = lerpf(band.x + 5.0, band.y - 5.0, frac)
+		var min_d: float = 9999.0
+		for u in existing:
+			if not u.alive:
+				continue
+			var dx: float = (u.pos.x - ref_x) * 0.55
+			var dy: float = (u.pos.y - cand_y) * 1.8
+			var d: float = sqrt(dx * dx + dy * dy)
+			if d < min_d:
+				min_d = d
+		var score: float = min_d + randf_range(-4.0, 4.0)
+		if score > best_score:
+			best_score = score
+			best_y = cand_y
+	return best_y
 
 
 func _spawn_enemies(wave: int, era_idx: int, area_w: float, ground_top: float, ground_bot: float) -> void:
@@ -590,8 +613,8 @@ func _spawn_enemies(wave: int, era_idx: int, area_w: float, ground_top: float, g
 			var enemy: CombatUnit = CombatUnit.create_from_def(def, 1, hp_scale, atk_scale)
 			var t: float = 0.5 if vanguard_count == 1 else float(i) / float(vanguard_count - 1)
 			var y: float = lerpf(ground_top + 6.0, ground_bot - 4.0, t)
-			# First pack marches in from the right edge (closer on Wave 1 so action starts right away!)
-			var start_x: float = (area_w * 0.84 if wave == 1 else area_w + 18.0) + float(i) * 26.0
+			# First pack marches in from the right edge in a clean staggered formation
+			var start_x: float = (area_w * 0.80 if wave == 1 else area_w + 18.0) + float(i) * 48.0
 			enemy.pos = Vector2(start_x, y)
 			enemy.home_pos = enemy.pos
 			enemy.attack_timer = randf_range(0.25, 0.75)
@@ -631,8 +654,9 @@ func _spawn_reinforcement_surge(batch_size: int) -> void:
 			shake_intensity = maxf(shake_intensity, 9.5)
 			AudioManager.play_sfx("era_up", -7.5, 0.2, 0.0)
 			_spawn_floating_text(Vector2(bounds.x * 0.62, band.x - 16.0), "EPOCH BOSS: " + enemy.unit_name.to_upper() + "!", Color(1.0, 0.34, 0.30), true)
-		var sy: float = lerpf(band.x + 6.0, band.y - 4.0, 0.50) if is_b else randf_range(band.x + 6.0, band.y - 4.0)
-		enemy.pos = Vector2(bounds.x + 24.0 + float(k) * 28.0, sy)
+		var sx: float = bounds.x + 24.0 + float(k) * 48.0
+		var sy: float = lerpf(band.x + 6.0, band.y - 4.0, 0.50) if is_b else _pick_open_lane_y(enemy_units, sx, band)
+		enemy.pos = Vector2(sx, sy)
 		enemy.home_pos = enemy.pos
 		enemy.attack_timer = randf_range(0.25, 0.65)
 		enemy_units.append(enemy)
@@ -788,11 +812,9 @@ func deploy_mid_wave_unit(u: CombatUnit) -> void:
 	var bounds: Vector2 = _get_bounds()
 	var area_w: float = bounds.x
 	var band: Vector2 = _get_ground_band(bounds.y)
-	var col_x: float = area_w * (0.30 if (u.role == "front" or u.role == "rogue") else (0.21 if u.role == "mid" else 0.12))
-	var spawn_pt: Vector2 = Vector2(
-		clampf(col_x + randf_range(-14.0, 14.0), 42.0, area_w * 0.46),
-		randf_range(band.x + 4.0, band.y - 4.0)
-	)
+	var col_x: float = area_w * (0.36 if (u.role == "front" or u.role == "rogue") else (0.23 if u.role == "mid" else 0.11))
+	var spawn_x: float = clampf(col_x + randf_range(-18.0, 18.0), 42.0, area_w * 0.46)
+	var spawn_pt: Vector2 = Vector2(spawn_x, _pick_open_lane_y(player_units, spawn_x, band))
 	u.pos = spawn_pt
 	u.home_pos = spawn_pt
 	var atk_mult: float = _get_total_player_atk_mult()
@@ -1230,6 +1252,7 @@ func _process(delta: float) -> void:
 
 	_update_team(player_units, enemy_units, sim_dt)
 	_update_team(enemy_units, player_units, sim_dt)
+	_apply_unit_separation(sim_dt)
 	_update_projectiles(sim_dt)
 	_update_vfx(sim_dt)
 
@@ -1375,7 +1398,9 @@ func _update_team(allies: Array[CombatUnit], foes: Array[CombatUnit], dt: float)
 				if u.pos.x < half_x - 2.0 or dir.x < 0.0:
 					u.pos += dir * (u.move_speed * 0.90) * dt
 				else:
-					u.pos.y = lerpf(u.pos.y, target.pos.y, minf(1.0, dt * 3.0))
+					# Preserve each warrior's assigned depth lane instead of collapsing onto one Y pixel!
+					var desired_y: float = lerpf(u.home_pos.y, target.pos.y, 0.35)
+					u.pos.y = lerpf(u.pos.y, desired_y, minf(1.0, dt * 2.4))
 				u.pos.x = clampf(u.pos.x, 38.0, half_x)
 			else:
 				# Enemies stride briskly in from the right edge of the scrolling world!
@@ -1416,6 +1441,74 @@ func _update_team(allies: Array[CombatUnit], foes: Array[CombatUnit], dt: float)
 			if u.attack_timer <= 0.0:
 				u.attack_timer = 1.0
 				_perform_attack(u, target, allies, foes)
+
+
+func _apply_unit_separation(dt: float) -> void:
+	# Soft elliptical personal-space separation so allies and foes fan out into readable battle lines instead of clumping!
+	var bounds: Vector2 = _get_bounds()
+	var band: Vector2 = _get_ground_band(bounds.y)
+	var half_x: float = bounds.x * 0.48
+	var sep_dt: float = minf(dt, 0.05)
+
+	# 1. Same-team separation for player warband & enemy hordes
+	for team_idx in range(2):
+		var grp: Array[CombatUnit] = player_units if team_idx == 0 else enemy_units
+		var n: int = grp.size()
+		for i in range(n):
+			var a: CombatUnit = grp[i]
+			if not a.alive:
+				continue
+			for j in range(i + 1, n):
+				var b: CombatUnit = grp[j]
+				if not b.alive:
+					continue
+				var rx: float = 82.0 if (a.is_boss or b.is_boss) else 52.0
+				var ry: float = 34.0 if (a.is_boss or b.is_boss) else 24.0
+				var diff: Vector2 = b.pos - a.pos
+				var nx: float = diff.x / rx
+				var ny: float = diff.y / ry
+				var ell_d2: float = nx * nx + ny * ny
+				if ell_d2 < 1.0:
+					var ell_d: float = sqrt(ell_d2)
+					var overlap: float = 1.0 - ell_d
+					var push_dir: Vector2
+					if ell_d > 0.001:
+						push_dir = Vector2(nx / ell_d, ny / ell_d)
+					else:
+						var tie: float = 1.0 if ((a.uid + b.uid) % 2 == 0) else -1.0
+						push_dir = Vector2(0.35 * tie, 0.94 * tie)
+					var push_v: Vector2 = Vector2(push_dir.x * rx * 0.55, push_dir.y * ry * 0.85) * overlap * 3.4 * sep_dt
+					if not a.is_boss:
+						a.pos -= push_v
+					if not b.is_boss:
+						b.pos += push_v
+
+	# 2. Cross-team melee stand-off so opposing fighters swing face-to-face instead of merging into one sprite
+	for a in player_units:
+		if not a.alive:
+			continue
+		for e in enemy_units:
+			if not e.alive:
+				continue
+			var min_dx: float = 68.0 if e.is_boss else 44.0
+			var min_dy: float = 30.0 if e.is_boss else 22.0
+			var dy: float = absf(e.pos.y - a.pos.y)
+			var dx: float = e.pos.x - a.pos.x
+			if dy < min_dy and absf(dx) < min_dx:
+				var need: float = (min_dx - absf(dx)) * minf(1.0, sep_dt * 6.5)
+				var sgn: float = 1.0 if dx >= 0.0 else -1.0
+				e.pos.x += sgn * need * 0.65
+				a.pos.x -= sgn * need * 0.35
+
+	# 3. Re-clamp every unit strictly inside its valid walkable floor bounds
+	for u in player_units:
+		if u.alive:
+			u.pos.x = clampf(u.pos.x, 38.0, half_x)
+			u.pos.y = clampf(u.pos.y, band.x, band.y)
+	for e in enemy_units:
+		if e.alive:
+			e.pos.x = clampf(e.pos.x, 38.0, bounds.x + 140.0)
+			e.pos.y = clampf(e.pos.y, band.x, band.y)
 
 
 func _find_nearest_alive(source: CombatUnit, candidates: Array[CombatUnit]) -> CombatUnit:
