@@ -1707,9 +1707,9 @@ func _kill_unit(unit: CombatUnit) -> void:
 		wave_enemies_slain += 1
 		var is_champ: bool = (not unit.is_boss and unit.unit_name.begins_with("Alpha "))
 		AudioManager.play_sfx("kill", -11.0 if not unit.is_boss else -6.0, 0.07, 0.10)
-		var base_bio: float = (6.5 + float(current_wave) * 2.8) * pow(1.28, float(current_era))
+		var base_bio: float = (4.5 + float(current_wave) * 2.0) * pow(1.24, float(current_era))
 		if unit.is_boss:
-			base_bio *= 5.5
+			base_bio *= 5.0
 		var salvage_mult: float = 1.0 + 0.45 * float(_relic_stacks("chrono_salvage")) + 0.40 * float(_relic_stacks("bone_totem"))
 		var econ_gear: Dictionary = GameState.get_team_economy_gear_bonuses(player_units.size())
 		enemy_killed.emit(floorf(base_bio * salvage_mult * (1.0 + float(econ_gear["bio_pct"]))), unit.is_boss)

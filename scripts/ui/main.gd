@@ -391,9 +391,10 @@ func _get_rally_cost() -> float:
 
 
 func _get_buy_draft_cost() -> float:
-	var raw: float = 65.0 * pow(1.52, float(drafts_purchased)) * (1.0 + 0.18 * float(current_era))
+	# First Draft is cheap (45 Bio), then doubles+ each purchase so Biomass stays precious!
+	var raw: float = 45.0 * pow(2.05, float(drafts_purchased)) * (1.0 + 0.25 * float(current_era))
 	var disc: float = 1.0 - GameState.get_draft_discount_ratio()
-	return maxf(35.0, floorf(raw * disc))
+	return maxf(25.0, floorf(raw * disc))
 
 
 func _start_new_run() -> void:
@@ -408,7 +409,7 @@ func _start_new_run() -> void:
 	_is_run_first_wave = true
 	_last_wave_was_boss = false
 	_draft_extra_heal = 0.0
-	var era_start_bio: float = 15.0 if chosen_era == 0 else floorf(60.0 * pow(1.9, float(chosen_era)))
+	var era_start_bio: float = 10.0 if chosen_era == 0 else floorf(45.0 * pow(1.85, float(chosen_era)))
 	biomass = era_start_bio + GameState.get_starting_biomass()
 	run_bio_drop_bonus = 0.0
 	drafts_purchased = 0
