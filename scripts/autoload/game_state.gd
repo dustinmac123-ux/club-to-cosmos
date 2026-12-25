@@ -191,7 +191,11 @@ func get_death_hp_bonus() -> float:
 func get_era_adaptation_bonus(era_idx: int) -> float:
 	if era_idx < 0:
 		return 0.0
-	return _diminishing_sum(get_era_wipes(era_idx), 0.10, 0.12) * get_bloodline_resonance_mult()
+	return _diminishing_sum(get_era_wipes(era_idx), 0.12, 0.10) * get_bloodline_resonance_mult()
+
+
+func get_epoch_mastery_multiplier() -> float:
+	return pow(1.25, float(get_max_researched_era()))
 
 
 func get_atk_multiplier(era_idx: int = -1) -> float:
@@ -200,7 +204,7 @@ func get_atk_multiplier(era_idx: int = -1) -> float:
 	var base_mult: float = 1.0 + might_bonus + warband_bonus
 	var death_mult: float = 1.0 + get_death_atk_bonus()
 	var adapt_mult: float = 1.0 + get_era_adaptation_bonus(era_idx)
-	return base_mult * death_mult * adapt_mult
+	return base_mult * death_mult * adapt_mult * get_epoch_mastery_multiplier()
 
 
 func get_hp_multiplier(era_idx: int = -1) -> float:
@@ -209,7 +213,7 @@ func get_hp_multiplier(era_idx: int = -1) -> float:
 	var base_mult: float = 1.0 + vigor_bonus + cap_bonus
 	var death_mult: float = 1.0 + get_death_hp_bonus()
 	var adapt_mult: float = 1.0 + get_era_adaptation_bonus(era_idx)
-	return base_mult * death_mult * adapt_mult
+	return base_mult * death_mult * adapt_mult * get_epoch_mastery_multiplier()
 
 
 func get_chronon_multiplier() -> float:
@@ -377,6 +381,8 @@ func get_meta_summary(upgrade_id: String) -> String:
 			return "Current: +%d%% Bloodline & Adaptation Power  (Next: +%.1f%%)" % [int(roundf(cur_r * 100.0)), nxt_r * 100.0]
 		"chrono_vault":
 			return "Current: %d%% Offline Efficiency & +%d%% Chronons" % [int(roundf(get_offline_efficiency() * 100.0)), int(roundf(get_vault_chronon_bonus() * 100.0))]
+		"epoch_bronze", "epoch_medieval", "epoch_industrial", "epoch_space", "epoch_startrek":
+			return "Epoch Mastery Total: x%.2f ATK & HP across all timelines" % get_epoch_mastery_multiplier()
 		_:
 			return ""
 
@@ -408,11 +414,11 @@ func has_warp_shortcut() -> bool:
 
 func calculate_chronon_reward(wave_reached: int, era_reached: int, relic_bonus: float = 0.0, was_combat_wipe: bool = false) -> float:
 	if wave_reached <= 1:
-		return 2.0 if was_combat_wipe else 1.0
-	var base: float = pow(float(wave_reached), 1.32) * 0.72 + float(era_reached) * 24.0
+		return 4.0 if was_combat_wipe else 2.0
+	var base: float = pow(float(wave_reached), 1.38) * 1.15 + float(era_reached) * 45.0
 	var wipe_mult: float = 1.30 if was_combat_wipe else 1.0
 	var total_mult: float = get_chronon_multiplier() * (1.0 + relic_bonus) * wipe_mult
-	return maxf(2.0 if was_combat_wipe else 1.0, floorf(base * total_mult))
+	return maxf(5.0 if was_combat_wipe else 2.0, floorf(base * total_mult))
 
 
 func record_run_end(wave_reached: int, era_reached: int, duration_seconds: float, relic_bonus: float = 0.0, was_combat_wipe: bool = false) -> Dictionary:

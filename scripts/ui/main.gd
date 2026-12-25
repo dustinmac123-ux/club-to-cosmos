@@ -391,9 +391,9 @@ func _get_rally_cost() -> float:
 
 
 func _get_buy_draft_cost() -> float:
-	var raw: float = 95.0 * pow(1.48, float(drafts_purchased)) * (1.0 + 0.18 * float(current_era))
+	var raw: float = 65.0 * pow(1.52, float(drafts_purchased)) * (1.0 + 0.18 * float(current_era))
 	var disc: float = 1.0 - GameState.get_draft_discount_ratio()
-	return maxf(40.0, floorf(raw * disc))
+	return maxf(35.0, floorf(raw * disc))
 
 
 func _start_new_run() -> void:
@@ -408,7 +408,8 @@ func _start_new_run() -> void:
 	_is_run_first_wave = true
 	_last_wave_was_boss = false
 	_draft_extra_heal = 0.0
-	biomass = GameState.get_starting_biomass()
+	var era_start_bio: float = 15.0 if chosen_era == 0 else floorf(60.0 * pow(1.9, float(chosen_era)))
+	biomass = era_start_bio + GameState.get_starting_biomass()
 	run_bio_drop_bonus = 0.0
 	drafts_purchased = 0
 	_last_draft_paid_cost = 0.0
@@ -516,10 +517,47 @@ func _on_wave_cleared(cleared_wave: int, was_boss: bool) -> void:
 	if was_boss:
 		GameState.record_boss_defeated(current_era)
 	_last_wave_was_boss = was_boss
+	var prev_e: int = current_era
 	current_wave = cleared_wave + 1
 	current_era = mini(GameDatabase.get_era_for_wave(current_wave), GameState.get_max_researched_era())
+
+	# EPOCH ASCENSION SURGE when crossing from one Age into the next!
+	var ascended_msg: String = ""
+	if current_era > prev_e:
+		ascended_msg = _trigger_epoch_ascension(current_era)
 	# Drafts are purchased on-demand with Biomass via the Command Deck — no free pop-ups!
 	_launch_current_wave()
+	if not ascended_msg.is_empty():
+		arena.trigger_epoch_ascension_fx(ascended_msg)
+
+
+func _trigger_epoch_ascension(new_era: int) -> String:
+	# 1. Free Cross-Era Evolution for your lowest-era warrior so your squad visibly enters the new Age!
+	var target: CombatUnit = null
+	for u in squad:
+		if u.era < new_era and (target == null or u.era < target.era):
+			target = u
+	var evo_note: String = "WARBAND ASCENDED!"
+	if target != null:
+		var old_name: String = target.unit_name
+		var old_powers: Array[String] = target.power_ids.duplicate()
+		var new_def: Dictionary = GameDatabase.get_evolution_target(target.role, new_era)
+		target.evolve_into(new_def)
+		for slot in hotbar_slots:
+			if int(slot["unit_uid"]) == target.uid:
+				var old_idx: int = old_powers.find(String(slot["power_id"]))
+				if old_idx >= 0 and old_idx < target.power_ids.size():
+					slot["power_id"] = target.power_ids[old_idx]
+				elif not target.power_ids.is_empty():
+					slot["power_id"] = target.power_ids[0]
+		evo_note = "EPOCH ASCENSION! %s → %s!" % [old_name, target.unit_name]
+	# 2. Grant celebratory Era Craft Materials & Gold bounty so you can immediately Forge new-Era gear!
+	var mat_def: Dictionary = GameDatabase.get_material_for_era(new_era)
+	GameState.add_material(String(mat_def["id"]), 2)
+	var era_gold: float = floorf(30.0 * pow(2.0, float(new_era)))
+	GameState.add_gold(era_gold)
+	_draft_extra_heal = 1.0
+	return "%s (+2 %s, +%sG)" % [evo_note, String(mat_def["name"]), FormatUtil.format_num(era_gold)]
 
 
 func _on_squad_wiped(failed_wave: int) -> void:

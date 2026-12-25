@@ -15,8 +15,13 @@ signal skill_state_changed(cooldown_left: float, cooldown_total: float)
 signal unit_clicked(unit: CombatUnit)
 signal powers_changed
 
-const ERA_HP_SPANS: Array[float] = [9.5, 15.0, 24.0, 38.0, 58.0, 90.0]
-const ERA_ATK_SPANS: Array[float] = [5.4, 7.6, 10.5, 14.5, 20.0, 28.0]
+# Continuous Age-Bump scaling curve:
+# Each new Era starts right at ~0.9x-1.1x of the previous Era's Boss (zero cliff drop!)
+# and ramps smoothly across its waves so every Age is an exciting multi-run climb.
+const ERA_BASE_HP_MULT: Array[float] = [1.0, 16.0, 320.0, 7400.0, 185000.0, 5000000.0]
+const ERA_BASE_ATK_MULT: Array[float] = [1.0, 3.6, 15.0, 68.0, 330.0, 1700.0]
+const ERA_HP_SPANS: Array[float] = [13.5, 21.0, 26.0, 32.0, 38.0, 45.0]
+const ERA_ATK_SPANS: Array[float] = [4.5, 5.6, 6.5, 7.4, 8.4, 9.4]
 
 const ERA_BG_PATHS: Array[String] = [
 	"res://assets/backgrounds/era_0.jpg",
@@ -485,61 +490,63 @@ func _spawn_enemies(wave: int, era_idx: int, area_w: float, ground_top: float, g
 	var progress: float = float(rel_idx) / maxf(1.0, float(era_len - 1))
 	var overtime: int = maxi(0, rel_idx - (era_len - 1))
 
-	var hp_span: float = ERA_HP_SPANS[clampi(era_idx, 0, ERA_HP_SPANS.size() - 1)]
-	var atk_span: float = ERA_ATK_SPANS[clampi(era_idx, 0, ERA_ATK_SPANS.size() - 1)]
-	var era_pressure: float = pow(1.20, float(era_idx))
-	# Smooth opening ramp on Waves 1–2 so longer 6–8 enemy gauntlets feel epic and beatable on Gen 1
-	var opener_hp: float = 0.72 if wave == 1 else (0.86 if wave == 2 else 1.0)
-	var opener_atk: float = 0.78 if wave == 1 else (0.88 if wave == 2 else 1.0)
+	var e_clamp: int = clampi(era_idx, 0, ERA_HP_SPANS.size() - 1)
+	var base_hp_m: float = ERA_BASE_HP_MULT[e_clamp]
+	var base_atk_m: float = ERA_BASE_ATK_MULT[e_clamp]
+	var hp_span: float = ERA_HP_SPANS[e_clamp]
+	var atk_span: float = ERA_ATK_SPANS[e_clamp]
+	# Inviting Wave 1-3 opener so fresh Gen 1 clears W1-2, buys Draft #1, and hooks immediately!
+	var opener_hp: float = 0.40 if wave == 1 else (0.58 if wave == 2 else (0.78 if wave == 3 else 1.0))
+	var opener_atk: float = 0.50 if wave == 1 else (0.66 if wave == 2 else (0.82 if wave == 3 else 1.0))
 
-	var hp_scale: float = pow(hp_span, minf(progress, 1.0)) * pow(1.22, float(overtime)) * era_pressure * opener_hp
-	var atk_scale: float = pow(atk_span, minf(progress, 1.0)) * pow(1.16, float(overtime)) * era_pressure * opener_atk
+	var hp_scale: float = base_hp_m * pow(hp_span, minf(progress, 1.0)) * pow(1.35, float(overtime)) * opener_hp
+	var atk_scale: float = base_atk_m * pow(atk_span, minf(progress, 1.0)) * pow(1.22, float(overtime)) * opener_atk
 
 	var pool: Array = GameDatabase.ENEMY_POOLS.get(era_idx, GameDatabase.ENEMY_POOLS[0])
 	if is_boss_wave:
-		# Fight through rolling vanguard packs as you march up to the Epoch Boss climax!
+		# Fight through vanguard packs as you march up to the climactic Epoch Boss!
 		var initial_vanguard: int = 2
 		for i in range(initial_vanguard):
 			var def: Dictionary = pool[i % pool.size()]
-			var minion: CombatUnit = CombatUnit.create_from_def(def, 1, hp_scale * 0.72, atk_scale * 0.78)
+			var minion: CombatUnit = CombatUnit.create_from_def(def, 1, hp_scale * 0.65, atk_scale * 0.68)
 			var y: float = lerpf(ground_top + 18.0, ground_bot - 16.0, 0.30 if i == 0 else 0.72)
 			minion.pos = Vector2(area_w + 18.0 + float(i) * 28.0, y)
 			minion.home_pos = minion.pos
 			minion.attack_timer = randf_range(0.3, 0.7)
 			enemy_units.append(minion)
 
-		var pre_boss_count: int = clampi(4 + era_idx * 2, 4, 10)
+		var pre_boss_count: int = clampi(2 + era_idx, 2, 5)
 		for _p in range(pre_boss_count):
 			reinforcement_queue.append({
 				"def": pool[randi() % pool.size()],
-				"hp_scale": hp_scale * 0.72,
-				"atk_scale": atk_scale * 0.78,
+				"hp_scale": hp_scale * 0.65,
+				"atk_scale": atk_scale * 0.68,
 				"is_alpha": false,
 				"is_boss": false,
 			})
 
-		# Epoch Boss stomps in for the climax with escorts right behind it!
+		# Epoch Boss stomps in for the climax (genuinely tougher than pre-boss waves!)
 		var boss_def: Dictionary = GameDatabase.BOSSES.get(era_idx, GameDatabase.BOSSES[0])
 		reinforcement_queue.append({
 			"def": boss_def,
-			"hp_scale": hp_scale,
-			"atk_scale": atk_scale,
+			"hp_scale": hp_scale * 1.45,
+			"atk_scale": atk_scale * 1.15,
 			"is_alpha": false,
 			"is_boss": true,
 		})
-		var boss_escorts: int = clampi(4 + era_idx * 2, 4, 12)
+		var boss_escorts: int = clampi(2 + era_idx, 2, 5)
 		for _e in range(boss_escorts):
 			reinforcement_queue.append({
 				"def": pool[randi() % pool.size()],
-				"hp_scale": hp_scale * 0.68,
-				"atk_scale": atk_scale * 0.76,
+				"hp_scale": hp_scale * 0.62,
+				"atk_scale": atk_scale * 0.65,
 				"is_alpha": false,
 				"is_boss": false,
 			})
 		reinforcement_timer = 2.6
 	else:
-		# Longer multi-stage marching waves: 6 foes on W1 scaling up to 28+ rolling foes in deep eras!
-		var total_count: int = clampi(6 + rel_idx * 2 + era_idx * 3 + (2 if is_champion_wave else 0), 6, 30)
+		# Smooth marching wave packs: 4 foes on W1 scaling cleanly to 16 max (never eclipsing the Boss!)
+		var total_count: int = clampi(4 + int(float(rel_idx) * 0.55) + era_idx + (2 if is_champion_wave else 0), 4, 16)
 		var vanguard_count: int = mini(total_count, 2 if wave <= 2 else 3)
 		for i in range(vanguard_count):
 			var def: Dictionary = pool[randi() % pool.size()]
@@ -1686,15 +1693,15 @@ func _kill_unit(unit: CombatUnit) -> void:
 		wave_enemies_slain += 1
 		var is_champ: bool = (not unit.is_boss and unit.unit_name.begins_with("Alpha "))
 		AudioManager.play_sfx("kill", -11.0 if not unit.is_boss else -6.0, 0.07, 0.10)
-		var base_bio: float = (5.5 + float(current_wave) * 2.5) * pow(1.22, float(current_era))
+		var base_bio: float = (6.5 + float(current_wave) * 2.8) * pow(1.28, float(current_era))
 		if unit.is_boss:
-			base_bio *= 5.0
+			base_bio *= 5.5
 		var salvage_mult: float = 1.0 + 0.45 * float(_relic_stacks("chrono_salvage")) + 0.40 * float(_relic_stacks("bone_totem"))
 		var econ_gear: Dictionary = GameState.get_team_economy_gear_bonuses(player_units.size())
 		enemy_killed.emit(floorf(base_bio * salvage_mult * (1.0 + float(econ_gear["bio_pct"]))), unit.is_boss)
 
 		# Gold, Craft Materials, Equipment Loot, Gems & Visual Flair drops!
-		var base_gold: float = (3.5 + float(current_wave) * 1.45) * pow(1.36, float(current_era))
+		var base_gold: float = (4.0 + float(current_wave) * 1.6) * pow(1.42, float(current_era))
 		if unit.is_boss:
 			base_gold *= 6.0
 		elif is_champ:
@@ -1756,6 +1763,22 @@ func _kill_unit(unit: CombatUnit) -> void:
 					shockwaves.append({"pos": ally.pos, "radius": 6.0, "max_radius": 66.0, "color": Color(0.96, 0.28, 0.32), "life": 0.42, "max_life": 0.42})
 					_spawn_floating_text(ally.pos + Vector2(0, -32), "BLOOD FRENZY!", Color(1.0, 0.40, 0.42), true)
 		ally_died.emit(unit)
+
+
+func trigger_epoch_ascension_fx(banner_msg: String) -> void:
+	var bounds: Vector2 = _get_bounds()
+	var band: Vector2 = _get_ground_band(bounds.y)
+	shake_intensity = maxf(shake_intensity, 9.0)
+	AudioManager.play_sfx("era_up", -6.0, 0.1, 0.0)
+	for u in player_units:
+		if u.alive:
+			u.hp = u.max_hp
+			var bonus_sh: float = u.max_hp * 0.40
+			u.shield = maxf(u.shield, bonus_sh)
+			u.max_shield = maxf(u.max_shield, u.shield)
+			_spawn_burst(u.pos, Color(1.0, 0.88, 0.34), 16)
+	_spawn_floating_text(Vector2(bounds.x * 0.46, band.x - 18.0), banner_msg, Color(1.0, 0.90, 0.38), true)
+	queue_redraw()
 
 
 func _spawn_floating_text(pos: Vector2, text: String, col: Color, big: bool) -> void:

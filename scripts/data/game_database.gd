@@ -555,42 +555,42 @@ const ENEMY_POOLS: Dictionary = {
 const BOSSES: Dictionary = {
 	0: {
 		"id": "boss_mammoth", "name": "Woolly Mammoth", "era": 0, "role": "front",
-		"hp": 340.0, "atk": 20.0, "atk_speed": 0.72, "range": 86.0, "move_speed": 68.0,
+		"hp": 520.0, "atk": 24.0, "atk_speed": 0.72, "range": 86.0, "move_speed": 68.0,
 		"projectile": "melee", "cleave": true, "is_boss": true,
 		"color": Color(0.48, 0.30, 0.18), "accent": Color(0.96, 0.92, 0.80), "visual": "boss_mammoth",
 		"desc": "Cleaving Epoch Boss. Twelve tons of fluff, tusks, and bad morning mood.",
 	},
 	1: {
 		"id": "boss_colossus", "name": "Bronze Colossus", "era": 1, "role": "front",
-		"hp": 960.0, "atk": 50.0, "atk_speed": 0.78, "range": 92.0, "move_speed": 68.0,
+		"hp": 1450.0, "atk": 56.0, "atk_speed": 0.78, "range": 92.0, "move_speed": 68.0,
 		"projectile": "melee", "cleave": true, "is_boss": true,
 		"color": Color(0.76, 0.56, 0.24), "accent": Color(0.98, 0.38, 0.16), "visual": "boss_colossus",
 		"desc": "Towering gilded titan. Zero workplace safety compliance since 1200 BC.",
 	},
 	2: {
 		"id": "boss_wyrm", "name": "Dread Siege Wyrm", "era": 2, "role": "mid",
-		"hp": 2550.0, "atk": 118.0, "atk_speed": 0.88, "range": 230.0, "move_speed": 80.0,
+		"hp": 3600.0, "atk": 126.0, "atk_speed": 0.88, "range": 230.0, "move_speed": 80.0,
 		"projectile": "fireball", "splash": 95.0, "is_boss": true,
 		"color": Color(0.42, 0.16, 0.32), "accent": Color(0.98, 0.52, 0.18), "visual": "boss_wyrm",
 		"desc": "Fire-breathing splash boss. Castle insurance explicitly excludes this guy.",
 	},
 	3: {
 		"id": "boss_dreadnought", "name": "Atomic Dreadnought", "era": 3, "role": "mid",
-		"hp": 5800.0, "atk": 220.0, "atk_speed": 1.05, "range": 270.0, "move_speed": 66.0,
+		"hp": 8400.0, "atk": 235.0, "atk_speed": 1.02, "range": 270.0, "move_speed": 66.0,
 		"projectile": "bullet", "splash": 90.0, "is_boss": true,
 		"color": Color(0.38, 0.42, 0.38), "accent": Color(0.62, 0.98, 0.24), "visual": "boss_dreadnought",
 		"desc": "Armored splash juggernaut. Runs on steam, spite, and glowing isotopes.",
 	},
 	4: {
 		"id": "boss_orbital", "name": "Orbital War-Station", "era": 4, "role": "mid",
-		"hp": 13200.0, "atk": 460.0, "atk_speed": 1.15, "range": 320.0, "move_speed": 62.0,
+		"hp": 19500.0, "atk": 490.0, "atk_speed": 1.12, "range": 320.0, "move_speed": 62.0,
 		"projectile": "laser", "splash": 100.0, "is_boss": true,
 		"color": Color(0.32, 0.38, 0.52), "accent": Color(0.98, 0.26, 0.38), "visual": "boss_orbital",
 		"desc": "Heavy orbital laser fortress. Definitely NOT a small moon.",
 	},
 	5: {
 		"id": "boss_leviathan", "name": "Transcendent Leviathan", "era": 5, "role": "mid",
-		"hp": 31000.0, "atk": 960.0, "atk_speed": 1.2, "range": 350.0, "move_speed": 74.0,
+		"hp": 46000.0, "atk": 1020.0, "atk_speed": 1.18, "range": 350.0, "move_speed": 74.0,
 		"projectile": "quantum", "splash": 115.0, "is_boss": true,
 		"color": Color(0.34, 0.14, 0.58), "accent": Color(0.32, 0.98, 0.92), "visual": "boss_leviathan",
 		"desc": "Cosmic splash entity. Violated the Prime Directive before breakfast.",
@@ -1506,7 +1506,7 @@ const META_UPGRADES: Array[Dictionary] = [
 	{
 		"id": "epoch_bronze",
 		"name": "Era II: Bronze Age",
-		"desc": "Research Bronze Metallurgy to unlock Era II (25-wave Epoch). Requires beating the Wave 15 Woolly Mammoth.",
+		"desc": "Unlock Era II (25-wave Epoch), Bronze Forge Gear, Free Era Ascension Evolution, & permanent +25% Epoch Mastery ATK & HP! Requires beating Wave 15 Woolly Mammoth.",
 		"base_cost": 150.0,
 		"cost_scale": 1.0,
 		"max_level": 1,
@@ -1521,7 +1521,7 @@ const META_UPGRADES: Array[Dictionary] = [
 	{
 		"id": "epoch_medieval",
 		"name": "Era III: Medieval",
-		"desc": "Research Feudal Forging to unlock Era III (40-wave Epoch). Requires beating the Wave 40 Bronze Colossus.",
+		"desc": "Unlock Era III (40-wave Epoch), Steel Forge Gear, Free Era Ascension Evolution, & permanent +25% Epoch Mastery ATK & HP! Requires beating Wave 40 Bronze Colossus.",
 		"base_cost": 900.0,
 		"cost_scale": 1.0,
 		"max_level": 1,
@@ -1536,7 +1536,7 @@ const META_UPGRADES: Array[Dictionary] = [
 	{
 		"id": "epoch_industrial",
 		"name": "Era IV: Industrial",
-		"desc": "Research Steam Revolution to unlock Era IV (60-wave Epoch). Requires beating the Wave 80 Dread Siege Wyrm.",
+		"desc": "Unlock Era IV (60-wave Epoch), Aether Forge Gear, Free Era Ascension Evolution, & permanent +25% Epoch Mastery ATK & HP! Requires beating Wave 80 Dread Siege Wyrm.",
 		"base_cost": 5000.0,
 		"cost_scale": 1.0,
 		"max_level": 1,
@@ -1551,7 +1551,7 @@ const META_UPGRADES: Array[Dictionary] = [
 	{
 		"id": "epoch_space",
 		"name": "Era V: Space Age",
-		"desc": "Research Orbital Launch to unlock Era V (85-wave Epoch). Requires beating the Wave 140 Atomic Dreadnought.",
+		"desc": "Unlock Era V (85-wave Epoch), Titanium Forge Gear, Free Era Ascension Evolution, & permanent +25% Epoch Mastery ATK & HP! Requires beating Wave 140 Atomic Dreadnought.",
 		"base_cost": 28000.0,
 		"cost_scale": 1.0,
 		"max_level": 1,
@@ -1566,7 +1566,7 @@ const META_UPGRADES: Array[Dictionary] = [
 	{
 		"id": "epoch_startrek",
 		"name": "Era VI: Far Future",
-		"desc": "Research Warp Drive Theory to unlock Era VI (120-wave Epoch). Requires beating the Wave 225 Orbital War-Station.",
+		"desc": "Unlock Era VI (120-wave Epoch), Quantum Forge Gear, Free Era Ascension Evolution, & permanent +25% Epoch Mastery ATK & HP! Requires beating Wave 225 Orbital War-Station.",
 		"base_cost": 160000.0,
 		"cost_scale": 1.0,
 		"max_level": 1,
