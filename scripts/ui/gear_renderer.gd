@@ -231,30 +231,95 @@ static func _draw_weapon_visual(canvas: CanvasItem, vis: String, p: Vector2, s: 
 	var perp: Vector2 = Vector2(-dir.y, dir.x)
 	match vis:
 		"spiked_club":
-			var tip: Vector2 = p + dir * 28.0 * s
-			canvas.draw_line(p - dir * 5.0 * s, tip, ink, 8.5 * s)
-			canvas.draw_line(p - dir * 4.0 * s, tip, col, 5.8 * s)
-			canvas.draw_circle(tip, 6.2 * s, col.darkened(0.1))
-			canvas.draw_arc(tip, 6.2 * s, 0.0, TAU, 12, ink, 1.5 * s)
-			# Bone spikes
-			canvas.draw_line(tip, tip + perp * 9.0 * s, Color(0.98, 0.95, 0.84), 2.4 * s)
-			canvas.draw_line(tip, tip - perp * 9.0 * s, Color(0.98, 0.95, 0.84), 2.4 * s)
-			canvas.draw_line(tip, tip + dir * 8.0 * s, Color(0.98, 0.95, 0.84), 2.4 * s)
+			# Tapered heavy prehistoric war-club with jagged staggered flint teeth (no cross silhouette)
+			var base_p: Vector2 = p - dir * 5.0 * s
+			var mid_p: Vector2 = p + dir * 12.0 * s
+			var head_p: Vector2 = p + dir * 24.0 * s
+			var tip_p: Vector2 = p + dir * 30.0 * s
+			var club_poly: PackedVector2Array = PackedVector2Array([
+				base_p - perp * 2.4 * s,
+				mid_p - perp * 4.2 * s,
+				head_p - perp * 7.2 * s,
+				tip_p - perp * 4.2 * s,
+				tip_p + dir * 2.0 * s,
+				tip_p + perp * 4.2 * s,
+				head_p + perp * 7.0 * s,
+				mid_p + perp * 4.0 * s,
+				base_p + perp * 2.4 * s,
+			])
+			canvas.draw_colored_polygon(club_poly, col)
+			# Wood-grain highlight on upper face
+			canvas.draw_line(mid_p - perp * 1.5 * s, head_p - perp * 2.6 * s, col.lightened(0.24), 2.4 * s)
+			# Dark leather grip wraps near hand
+			canvas.draw_line(p - dir * 2.0 * s - perp * 2.8 * s, p - dir * 2.0 * s + perp * 2.8 * s, Color(0.28, 0.16, 0.10), 2.2 * s)
+			canvas.draw_line(p + dir * 2.5 * s - perp * 3.1 * s, p + dir * 2.5 * s + perp * 3.1 * s, Color(0.28, 0.16, 0.10), 2.2 * s)
+			# Outline around club body
+			var club_outline: PackedVector2Array = club_poly.duplicate()
+			club_outline.append(club_poly[0])
+			canvas.draw_polyline(club_outline, ink, 1.6 * s)
+			# Staggered jagged bone/flint tooth studs along the heavy club head
+			var tooth_col: Color = Color(0.95, 0.90, 0.76)
+			var studs: Array = [
+				[p + dir * 18.0 * s - perp * 5.4 * s, p + dir * 23.0 * s - perp * 6.5 * s, p + dir * 22.5 * s - perp * 11.2 * s],
+				[p + dir * 24.5 * s - perp * 6.2 * s, p + dir * 29.0 * s - perp * 4.0 * s, p + dir * 29.5 * s - perp * 9.5 * s],
+				[p + dir * 20.5 * s + perp * 5.6 * s, p + dir * 26.0 * s + perp * 6.2 * s, p + dir * 25.5 * s + perp * 10.8 * s],
+			]
+			for st in studs:
+				var tri: PackedVector2Array = PackedVector2Array([st[0], st[1], st[2]])
+				canvas.draw_colored_polygon(tri, tooth_col)
+				canvas.draw_polyline(PackedVector2Array([st[0], st[2], st[1]]), ink, 1.2 * s)
 		"bronze_blade":
-			var mid: Vector2 = p + dir * 18.0 * s
-			var tip: Vector2 = mid + (dir * 12.0 + perp * 8.0) * s
-			canvas.draw_line(p - dir * 4.0 * s, mid, ink, 6.0 * s)
-			canvas.draw_line(mid, tip, ink, 6.5 * s)
-			canvas.draw_line(p - dir * 3.0 * s, mid, col, 3.6 * s)
-			canvas.draw_line(mid, tip, col.lightened(0.22), 4.0 * s)
-			canvas.draw_line(p - perp * 5.0 * s, p + perp * 5.0 * s, Color(1.0, 0.90, 0.42), 2.8 * s)
+			# Curved Egyptian Sun-Forged Khopesh sickle blade (no crossguard)
+			var grip_b: Vector2 = p - dir * 6.0 * s
+			var neck: Vector2 = p + dir * 10.0 * s
+			var belly: Vector2 = p + dir * 21.0 * s + perp * 6.5 * s
+			var hook_tip: Vector2 = p + dir * 32.0 * s + perp * 1.5 * s
+			canvas.draw_line(grip_b, neck, ink, 5.2 * s)
+			canvas.draw_line(grip_b, neck, Color(0.42, 0.24, 0.12), 2.8 * s)
+			canvas.draw_circle(grip_b, 3.0 * s, Color(1.0, 0.86, 0.34))
+			var khopesh_poly: PackedVector2Array = PackedVector2Array([
+				neck - perp * 2.2 * s,
+				p + dir * 18.0 * s + perp * 2.0 * s,
+				hook_tip,
+				belly + perp * 2.8 * s,
+				p + dir * 15.0 * s + perp * 5.0 * s,
+				neck + perp * 2.4 * s,
+			])
+			canvas.draw_colored_polygon(khopesh_poly, col)
+			canvas.draw_line(p + dir * 15.0 * s + perp * 4.5 * s, hook_tip, col.lightened(0.32), 2.2 * s)
+			var k_out: PackedVector2Array = khopesh_poly.duplicate()
+			k_out.append(khopesh_poly[0])
+			canvas.draw_polyline(k_out, ink, 1.5 * s)
 		"runic_greatsword":
-			var tip: Vector2 = p + dir * 34.0 * s
-			canvas.draw_line(p, tip, Color(col.r, col.g, col.b, 0.36), 11.0 * s)
-			canvas.draw_line(p - dir * 5.0 * s, tip, ink, 7.0 * s)
-			canvas.draw_line(p, tip, Color(0.86, 0.92, 1.0), 4.2 * s)
-			canvas.draw_line(p + dir * 4.0 * s, tip - dir * 4.0 * s, col, 2.0 * s)
-			canvas.draw_line(p - perp * 8.0 * s, p + perp * 8.0 * s, Color(1.0, 0.86, 0.30), 3.4 * s)
+			# Broad fantasy runeblade with forward-swept V-chevron wing guard (not a flat cross)
+			var pommel: Vector2 = p - dir * 7.0 * s
+			var tip: Vector2 = p + dir * 35.0 * s
+			canvas.draw_line(p + dir * 4.0 * s, tip, Color(col.r, col.g, col.b, 0.34), 12.0 * s)
+			# Grip + pommel gem
+			canvas.draw_line(pommel, p + dir * 2.0 * s, ink, 5.4 * s)
+			canvas.draw_line(pommel, p + dir * 2.0 * s, Color(0.30, 0.22, 0.38), 3.0 * s)
+			canvas.draw_circle(pommel, 3.0 * s, col)
+			# Broad tapered diamond-point blade polygon
+			var blade_poly: PackedVector2Array = PackedVector2Array([
+				p + dir * 2.0 * s - perp * 4.2 * s,
+				p + dir * 27.0 * s - perp * 3.0 * s,
+				tip,
+				p + dir * 27.0 * s + perp * 3.0 * s,
+				p + dir * 2.0 * s + perp * 4.2 * s,
+			])
+			canvas.draw_colored_polygon(blade_poly, Color(0.84, 0.90, 1.0))
+			canvas.draw_line(p + dir * 5.0 * s, tip - dir * 4.0 * s, col, 2.2 * s)
+			var b_out: PackedVector2Array = blade_poly.duplicate()
+			b_out.append(blade_poly[0])
+			canvas.draw_polyline(b_out, ink, 1.5 * s)
+			# Forward-swept golden chevron wing guard
+			var chevron: PackedVector2Array = PackedVector2Array([
+				p + dir * 6.5 * s - perp * 8.0 * s,
+				p + dir * 1.0 * s,
+				p + dir * 6.5 * s + perp * 8.0 * s,
+			])
+			canvas.draw_polyline(chevron, ink, 5.0 * s)
+			canvas.draw_polyline(chevron, Color(1.0, 0.86, 0.32), 2.8 * s)
 		"aether_rifle":
 			var fdir: Vector2 = Vector2(cos(-0.12 + tilt * 0.4), sin(-0.12 + tilt * 0.4))
 			var muzzle: Vector2 = p + fdir * 26.0 * s
