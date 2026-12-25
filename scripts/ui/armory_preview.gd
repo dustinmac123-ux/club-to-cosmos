@@ -40,7 +40,29 @@ func _process(delta: float) -> void:
 
 
 func _get_unit_tex(def_id: String) -> Texture2D:
-	var key: String = def_id
+	var fallback_map: Dictionary = {
+		"flint_stalker": "bone_hunter",
+		"bronze_assassin": "phalanx_guard",
+		"nightblade_rogue": "dark_knight",
+		"clockwork_cutthroat": "arbalest",
+		"phase_assassin": "void_raider",
+		"cloak_operative": "void_raider",
+		"ash_mystic": "fire_shaman",
+		"sun_pyromancer": "oracle_priest",
+		"archmage": "alchemist",
+		"aether_arcanist": "alchemist",
+		"nova_psion": "psionic_squid",
+		"subspace_magus": "warp_weaver",
+		"steam_walker": "boss_colossus",
+		"trench_gunner": "arbalest",
+		"tesla_medic": "alchemist",
+		"exo_vanguard": "void_raider",
+		"laser_marine": "void_raider",
+		"repair_drone": "boss_orbital",
+		"bio_vanguard": "dark_knight",
+		"phaser_captain": "void_raider",
+	}
+	var key: String = String(fallback_map.get(def_id, def_id))
 	if not ResourceLoader.exists("res://assets/sprites/" + key + ".png"):
 		key = "neanderthal_club"
 	if _sprite_cache.has(key):

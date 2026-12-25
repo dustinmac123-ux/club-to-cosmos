@@ -309,6 +309,32 @@ func _resolve_unit_sprite(u: CombatUnit) -> Dictionary:
 			return {"tex": unit_sprites.get("psionic_squid", null), "tint": Color(1.0, 0.72, 0.88), "scale_mod": 0.98}
 		"quantum_wraith":
 			return {"tex": unit_sprites.get("warp_weaver", null), "tint": Color(1.0, 0.70, 0.84), "scale_mod": 0.98}
+		# Unlockable Rogue Class (MELEE Assassins)
+		"flint_stalker":
+			return {"tex": unit_sprites.get("bone_hunter", null), "tint": Color(1.0, 0.76, 0.74), "scale_mod": 0.94}
+		"bronze_assassin":
+			return {"tex": unit_sprites.get("phalanx_guard", null), "tint": Color(1.0, 0.78, 0.62), "scale_mod": 0.92}
+		"nightblade_rogue":
+			return {"tex": unit_sprites.get("dark_knight", null), "tint": Color(0.76, 0.68, 1.0), "scale_mod": 0.92}
+		"clockwork_cutthroat":
+			return {"tex": unit_sprites.get("arbalest", null), "tint": Color(1.0, 0.76, 0.56), "scale_mod": 0.94}
+		"phase_assassin":
+			return {"tex": unit_sprites.get("void_raider", null), "tint": Color(0.68, 0.86, 1.0), "scale_mod": 0.94}
+		"cloak_operative":
+			return {"tex": unit_sprites.get("void_raider", null), "tint": Color(1.0, 0.64, 0.88), "scale_mod": 0.95}
+		# Unlockable Mage Class (RANGED AoE Spellcasters)
+		"ash_mystic":
+			return {"tex": unit_sprites.get("fire_shaman", null), "tint": Color(1.0, 0.72, 1.0), "scale_mod": 0.98}
+		"sun_pyromancer":
+			return {"tex": unit_sprites.get("oracle_priest", null), "tint": Color(1.0, 0.86, 0.62), "scale_mod": 1.0}
+		"archmage":
+			return {"tex": unit_sprites.get("alchemist", null), "tint": Color(0.84, 0.68, 1.0), "scale_mod": 1.02}
+		"aether_arcanist":
+			return {"tex": unit_sprites.get("alchemist", null), "tint": Color(0.64, 0.92, 1.0), "scale_mod": 1.02}
+		"nova_psion":
+			return {"tex": unit_sprites.get("psionic_squid", null), "tint": Color(0.92, 0.74, 1.0), "scale_mod": 1.0}
+		"subspace_magus":
+			return {"tex": unit_sprites.get("warp_weaver", null), "tint": Color(0.82, 0.94, 1.0), "scale_mod": 1.04}
 		_:
 			return {"tex": unit_sprites.get("neanderthal_club", null), "tint": Color.WHITE, "scale_mod": 1.0}
 
@@ -432,7 +458,7 @@ func setup_wave(wave: int, era_idx: int, squad: Array[CombatUnit], active_relics
 	var mid_list: Array[CombatUnit] = []
 	var back_list: Array[CombatUnit] = []
 	for u in player_units:
-		if u.role == "front":
+		if u.role == "front" or u.role == "rogue":
 			front_list.append(u)
 		elif u.role == "mid":
 			mid_list.append(u)
@@ -445,9 +471,9 @@ func setup_wave(wave: int, era_idx: int, squad: Array[CombatUnit], active_relics
 
 	for u in player_units:
 		var g_b: Dictionary = GameState.get_slot_gear_bonuses(u.squad_slot)
-		var u_atk_mult: float = atk_mult * (1.0 + float(g_b["atk_pct"]))
+		var u_atk_mult: float = atk_mult * (1.0 + float(g_b["atk_pct"]) + (GameState.get_mage_atk_bonus() if u.role == "mage" else 0.0))
 		var role_hp_mult: float = hp_mult * (1.0 + float(g_b["hp_pct"]))
-		var u_spd_mult: float = spd_mult * (1.0 + float(g_b["spd_pct"]))
+		var u_spd_mult: float = spd_mult * (1.0 + float(g_b["spd_pct"]) + (GameState.get_rogue_speed_bonus() if u.role == "rogue" else 0.0))
 		var u_shield_r: float = shield_ratio + float(g_b["shield_pct"])
 		if u.role == "front":
 			role_hp_mult *= 1.0 + 0.25 * float(_relic_stacks("ancestral_dna")) + 0.30 * float(_relic_stacks("phalanx_formation"))
@@ -756,16 +782,16 @@ func deploy_mid_wave_unit(u: CombatUnit) -> void:
 	var area_h: float = maxf(size.y, 260.0)
 	var ground_top: float = area_h * 0.44
 	var ground_bot: float = maxf(ground_top + 48.0, area_h - 46.0)
-	var col_x: float = area_w * (0.30 if u.role == "front" else (0.21 if u.role == "mid" else 0.12))
+	var col_x: float = area_w * (0.31 if (u.role == "front" or u.role == "rogue") else (0.21 if u.role == "mid" else 0.12))
 	u.pos = Vector2(clampf(col_x + randf_range(-16.0, 16.0), 42.0, area_w * 0.46), randf_range(ground_top + 10.0, ground_bot - 10.0))
 	var atk_mult: float = _get_total_player_atk_mult()
 	var hp_mult: float = _get_total_player_hp_mult()
 	var spd_mult: float = _get_total_player_spd_mult()
 	var shield_ratio: float = _get_starting_shield_ratio()
 	var g_b: Dictionary = GameState.get_slot_gear_bonuses(u.squad_slot)
-	var u_atk_mult: float = atk_mult * (1.0 + float(g_b["atk_pct"]))
+	var u_atk_mult: float = atk_mult * (1.0 + float(g_b["atk_pct"]) + (GameState.get_mage_atk_bonus() if u.role == "mage" else 0.0))
 	var role_hp_mult: float = hp_mult * (1.0 + float(g_b["hp_pct"]))
-	var u_spd_mult: float = spd_mult * (1.0 + float(g_b["spd_pct"]))
+	var u_spd_mult: float = spd_mult * (1.0 + float(g_b["spd_pct"]) + (GameState.get_rogue_speed_bonus() if u.role == "rogue" else 0.0))
 	var u_shield_r: float = shield_ratio + float(g_b["shield_pct"])
 	if u.role == "front":
 		role_hp_mult *= 1.0 + 0.25 * float(_relic_stacks("ancestral_dna")) + 0.30 * float(_relic_stacks("phalanx_formation"))
@@ -786,9 +812,9 @@ func apply_live_stat_refresh(atk_bonus_mult: float, hp_bonus_mult: float) -> voi
 	var shield_ratio: float = _get_starting_shield_ratio()
 	for u in player_units:
 		var g_b: Dictionary = GameState.get_slot_gear_bonuses(u.squad_slot)
-		var u_atk_mult: float = atk_mult * (1.0 + float(g_b["atk_pct"]))
+		var u_atk_mult: float = atk_mult * (1.0 + float(g_b["atk_pct"]) + (GameState.get_mage_atk_bonus() if u.role == "mage" else 0.0))
 		var role_hp_mult: float = hp_mult * (1.0 + float(g_b["hp_pct"]))
-		var u_spd_mult: float = spd_mult * (1.0 + float(g_b["spd_pct"]))
+		var u_spd_mult: float = spd_mult * (1.0 + float(g_b["spd_pct"]) + (GameState.get_rogue_speed_bonus() if u.role == "rogue" else 0.0))
 		var u_shield_r: float = shield_ratio + float(g_b["shield_pct"])
 		if u.role == "front":
 			role_hp_mult *= 1.0 + 0.25 * float(_relic_stacks("ancestral_dna")) + 0.30 * float(_relic_stacks("phalanx_formation"))
@@ -1392,8 +1418,9 @@ func _execute_single_attack(attacker: CombatUnit, target: CombatUnit, allies: Ar
 
 	if attacker.team == 0:
 		var a_gb: Dictionary = GameState.get_slot_gear_bonuses(attacker.squad_slot)
-		var crit_chance: float = 0.08 + GameState.get_luck_crit_bonus() + float(a_gb["crit_pct"])
-		var crit_mult: float = 1.6 + GameState.get_meta_crit_damage_bonus() + float(a_gb["crit_dmg"])
+		var rogue_crit: float = (0.14 + GameState.get_rogue_crit_bonus()) if attacker.role == "rogue" else 0.0
+		var crit_chance: float = 0.08 + GameState.get_luck_crit_bonus() + float(a_gb["crit_pct"]) + rogue_crit
+		var crit_mult: float = 1.6 + GameState.get_meta_crit_damage_bonus() + float(a_gb["crit_dmg"]) + (0.35 if attacker.role == "rogue" else 0.0)
 		var tech_lvl: int = _trait_level("tech")
 		if tech_lvl >= 4:
 			crit_chance += 0.40
@@ -2260,9 +2287,9 @@ func _draw_unit(u: CombatUnit, base_offset: Vector2 = Vector2.ZERO) -> void:
 		if u.def_id == "fire_shaman":
 			var fl: float = 0.7 + 0.3 * sin(elapsed_time * 15.0 + float(u.uid))
 			draw_circle(mid_c + Vector2(facing * 6.0, -14.0), 14.0 * fl, Color(1.0, 0.52, 0.14, 0.26 * fl))
-		elif u.def_id in ["oracle_priest", "cave_totemist", "warp_weaver", "psionic_squid"]:
+		elif u.def_id in ["oracle_priest", "cave_totemist", "warp_weaver", "psionic_squid"] or u.role == "mage":
 			var gl: float = 0.65 + 0.35 * sin(elapsed_time * 5.0 + float(u.uid))
-			draw_circle(mid_c, 16.0 * gl, Color(u.accent.r, u.accent.g, u.accent.b, 0.20 * gl))
+			draw_circle(mid_c, 16.0 * gl, Color(u.accent.r, u.accent.g, u.accent.b, 0.24 * gl))
 		elif u.attack_anim > 0.55 and u.projectile_type != "melee":
 			# Bright muzzle / cast flash at weapon tip on ranged attacks!
 			draw_circle(mid_c + Vector2(facing * 10.0, 4.0), 12.0 * u.attack_anim, Color(u.accent.r, u.accent.g, u.accent.b, 0.65 * u.attack_anim))
@@ -2443,13 +2470,15 @@ func _draw_hover_tooltip(w: float, h: float) -> void:
 	var lines: Array[String] = []
 	var header: String = ("BOSS: " + u.unit_name) if u.is_boss else u.get_display_title()
 	var era_short: String = String(GameDatabase.get_era(u.era)["short_name"])
-	var team_str: String = "ALLY" if u.team == 0 else "FOE"
-	lines.append("%s • %s • %s" % [team_str, era_short, u.role.to_upper()])
+	var team_str: String = "ALLY" if u.team == 0 else ("EPOCH BOSS" if u.is_boss else "ENEMY")
+	var combat_style: String = GameDatabase.get_combat_style(u.projectile_type)
+	var role_lbl: String = GameDatabase.get_role_label(u.role)
+	lines.append("%s • %s • %s • %s" % [team_str, era_short, combat_style, role_lbl])
 	if not u.traits.is_empty():
 		lines.append("Traits: " + ", ".join(PackedStringArray(u.traits)).to_upper())
 	var sh_txt: String = (" (+%s SH)" % FormatUtil.format_num(u.shield)) if u.shield >= 1.0 else ""
-	var style_txt: String = "Cleave" if u.cleave else ("Splash" if u.splash > 0.0 else ("Melee" if u.projectile_type == "melee" else "Ranged"))
-	lines.append("HP: %s / %s%s  |  ATK: %s (%s)" % [FormatUtil.format_num(u.hp), FormatUtil.format_num(u.max_hp), sh_txt, FormatUtil.format_num(u.atk), style_txt])
+	var extra_style: String = " • Cleave" if u.cleave else (" • AoE Splash" if u.splash > 0.0 else "")
+	lines.append("HP: %s / %s%s  |  ATK: %s (%s%s)" % [FormatUtil.format_num(u.hp), FormatUtil.format_num(u.max_hp), sh_txt, FormatUtil.format_num(u.atk), combat_style, extra_style])
 	if u.team == 0 and not u.power_ids.is_empty():
 		var p_parts: Array[String] = []
 		for pid in u.power_ids:

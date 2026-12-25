@@ -9,7 +9,7 @@ extends Control
 signal node_selected(upgrade_id: String)
 signal node_purchased(upgrade_id: String)
 
-const NODE_RADIUS: float = 21.0
+const NODE_RADIUS: float = 20.0
 const CORE_POS: Vector2 = Vector2(0.50, 0.39)
 
 var hovered_id: String = ""
@@ -249,7 +249,7 @@ func _draw() -> void:
 
 		# Node name below + rank/cost pill
 		var label_col: Color = Color(0.68, 1.0, 0.78) if can_buy else (Color(0.92, 0.95, 1.0) if unlocked else Color(0.45, 0.49, 0.58))
-		draw_string(font, pt + Vector2(-66, NODE_RADIUS + 12), String(m["name"]), HORIZONTAL_ALIGNMENT_CENTER, 132, 10, label_col)
+		draw_string(font, pt + Vector2(-58, NODE_RADIUS + 12), String(m["name"]), HORIZONTAL_ALIGNMENT_CENTER, 116, 10, label_col)
 		var sub_txt: String
 		var sub_col: Color
 		if maxed:
@@ -264,7 +264,7 @@ func _draw() -> void:
 		else:
 			sub_txt = ("▲ %d/%d • %s Chr" if can_buy else "%d/%d • %s Chr") % [lvl, max_lvl, FormatUtil.format_num(cost)]
 			sub_col = Color(0.38, 1.0, 0.58) if can_buy else Color(0.56, 0.62, 0.72)
-		draw_string(font, pt + Vector2(-66, NODE_RADIUS + 23), sub_txt, HORIZONTAL_ALIGNMENT_CENTER, 132, 9, sub_col)
+		draw_string(font, pt + Vector2(-58, NODE_RADIUS + 23), sub_txt, HORIZONTAL_ALIGNMENT_CENTER, 116, 9, sub_col)
 
 	# 4. Celebratory purchase bursts
 	for b in _bursts:
@@ -367,5 +367,16 @@ func _draw_node_icon(c: Vector2, kind: String, col: Color) -> void:
 			draw_colored_polygon(PackedVector2Array([
 				c + Vector2(-6, 8), c + Vector2(6, 8), c + Vector2(0, 0)
 			]), col)
+		"dagger":
+			# Twin crossed assassin daggers
+			draw_line(c + Vector2(-7, 7), c + Vector2(7, -7), col, 2.4)
+			draw_line(c + Vector2(7, 7), c + Vector2(-7, -7), col, 2.4)
+			draw_line(c + Vector2(-6, 2), c + Vector2(-2, 6), Color(1.0, 0.88, 0.42), 2.0)
+			draw_line(c + Vector2(6, 2), c + Vector2(2, 6), Color(1.0, 0.88, 0.42), 2.0)
+		"staff":
+			# Arcane wizard staff with glowing orb
+			draw_line(c + Vector2(-6, 8), c + Vector2(3, -3), col, 2.4)
+			draw_circle(c + Vector2(4.5, -5.0), 5.0, col.lightened(0.25))
+			draw_circle(c + Vector2(4.5, -5.0), 2.2, Color(1.0, 1.0, 1.0))
 		_:
 			draw_circle(c, 6.0, col)

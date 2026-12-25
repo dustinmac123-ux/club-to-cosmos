@@ -441,7 +441,11 @@ func _start_new_run() -> void:
 		squad.append(u2)
 
 	var extra_starters: int = GameState.get_starting_bonus_units()
-	var era_units_pool: Array[Dictionary] = GameDatabase.get_units_for_era(chosen_era)
+	var raw_era_pool: Array[Dictionary] = GameDatabase.get_units_for_era(chosen_era)
+	var era_units_pool: Array[Dictionary] = []
+	for eu in raw_era_pool:
+		if GameState.is_unit_unlocked(eu):
+			era_units_pool.append(eu)
 	for idx_s in range(extra_starters):
 		if squad.size() < _get_max_squad_size() and not era_units_pool.is_empty():
 			var extra_def: Dictionary = era_units_pool[(idx_s + 1) % era_units_pool.size()]
@@ -831,20 +835,25 @@ func _make_recruit_card(exclude_unit_ids: Array[String]) -> Dictionary:
 		raw_pool.append_array(GameDatabase.get_units_for_era(current_era - 1))
 	var pool: Array[Dictionary] = []
 	for u in raw_pool:
-		if not exclude_unit_ids.has(String(u["id"])):
+		if not exclude_unit_ids.has(String(u["id"])) and GameState.is_unit_unlocked(u):
 			pool.append(u)
+			# Give unlocked Rogue & Mage classes slightly boosted appearance odds so unlocking them feels great!
+			if String(u.get("role", "")) in ["rogue", "mage"]:
+				pool.append(u)
 	if pool.is_empty():
 		return {}
 	var udef: Dictionary = pool[randi() % pool.size()]
 	var uid_str: String = String(udef["id"])
+	var style: String = GameDatabase.get_combat_style(String(udef.get("projectile", "melee")))
+	var role_lbl: String = GameDatabase.get_role_label(String(udef.get("role", "front")))
 	return {
 		"kind": "recruit",
 		"dedup_key": "recruit:" + uid_str,
 		"title": "Recruit: " + String(udef["name"]),
-		"badge": "RECRUIT • " + String(udef["role"]).to_upper(),
+		"badge": "RECRUIT • %s • %s" % [style, role_lbl],
 		"color": udef["color"],
 		"traits": udef["traits"],
-		"desc": "%s\nHP: %s  |  ATK: %s" % [String(udef["desc"]), FormatUtil.format_num(float(udef["hp"])), FormatUtil.format_num(float(udef["atk"]))],
+		"desc": "[%s • %s] %s\nHP: %s  |  ATK: %s" % [style, role_lbl, String(udef["desc"]), FormatUtil.format_num(float(udef["hp"])), FormatUtil.format_num(float(udef["atk"]))],
 		"unit_def": udef,
 	}
 
@@ -881,17 +890,23 @@ func _make_evolve_or_promote_card(evolvable: Array[CombatUnit], exclude_uids: Ar
 
 	var is_same: bool = (String(new_def["id"]) == target.def_id)
 	var next_rank: int = target.evolution_tier + 1
+	var evo_style: String = GameDatabase.get_combat_style(String(new_def.get("projectile", "melee")))
+	var evo_role: String = GameDatabase.get_role_label(String(new_def.get("role", target.role)))
 	var title: String = ("Promote: %s → +%d" % [target.unit_name, next_rank]) if is_same else ("Evolve → " + String(new_def["name"]))
-	var badge: String = "UNIT PROMOTION" if is_same else "CROSS-ERA EVOLUTION"
+	var badge: String = ("PROMOTE • %s • %s" % [evo_style, evo_role]) if is_same else ("EVOLVE • %s • %s" % [evo_style, evo_role])
 	var card_col: Color = Color(0.38, 0.90, 1.0) if is_same else Color(0.98, 0.78, 0.24)
 	var desc: String
 	if is_same:
-		desc = "Promote %s to Rank +%d!\nPermanently boosts this unit's Base HP & ATK by +25%% for this timeline." % [
+		desc = "[%s • %s] Promote %s to Rank +%d!\nPermanently boosts Base HP & ATK by +25%% for this timeline." % [
+			evo_style,
+			evo_role,
 			target.get_display_title(),
 			next_rank,
 		]
 	else:
-		desc = "Evolve %s into %s!\nKeeps Ancestral Traits (%s) & gains +25%% Evolution Tier power!" % [
+		desc = "[%s • %s] Evolve %s into %s!\nKeeps Ancestral Traits (%s) & gains +25%% Evolution Tier power!" % [
+			evo_style,
+			evo_role,
 			target.get_display_title(),
 			String(new_def["name"]),
 			", ".join(PackedStringArray(combined_traits)).to_upper(),
@@ -2646,8 +2661,16 @@ func _refresh_squad_and_relics() -> void:
 		var row: HBoxContainer = HBoxContainer.new()
 		var name_btn: Button = Button.new()
 		var era_short: String = String(GameDatabase.get_era(u.era)["short_name"])
+		var style_tag: String = "M" if u.projectile_type == "melee" else "R"
 		var sel_mark: String = "▶ " if u.uid == selected_unit_uid else "• "
-		name_btn.text = "%s%s (%s) [%s]" % [sel_mark, u.get_display_title(), era_short, ", ".join(PackedStringArray(u.traits)).to_upper()]
+		name_btn.text = "%s%s [%s] (%s)" % [sel_mark, u.get_display_title(), style_tag, era_short]
+		name_btn.tooltip_text = "%s — %s %s (%s) • Traits: %s" % [
+			u.get_display_title(),
+			GameDatabase.get_combat_style(u.projectile_type),
+			GameDatabase.get_role_label(u.role),
+			era_short,
+			", ".join(PackedStringArray(u.traits)).to_upper(),
+		]
 		name_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		name_btn.flat = true
 		name_btn.clip_text = true

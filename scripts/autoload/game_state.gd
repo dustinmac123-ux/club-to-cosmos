@@ -264,6 +264,33 @@ func get_vault_chronon_bonus() -> float:
 	return _diminishing_sum(get_meta_level("chrono_vault"), 0.15, 0.16)
 
 
+func has_rogue_class() -> bool:
+	return get_meta_level("unlock_rogue") > 0
+
+
+func has_mage_class() -> bool:
+	return get_meta_level("unlock_mage") > 0
+
+
+func is_unit_unlocked(unit_def: Dictionary) -> bool:
+	var req: String = String(unit_def.get("req_meta", ""))
+	if req.is_empty():
+		return true
+	return get_meta_level(req) > 0
+
+
+func get_rogue_crit_bonus() -> float:
+	return _diminishing_sum(get_meta_level("unlock_rogue"), 0.10, 0.16)
+
+
+func get_rogue_speed_bonus() -> float:
+	return _diminishing_sum(get_meta_level("unlock_rogue"), 0.14, 0.15)
+
+
+func get_mage_atk_bonus() -> float:
+	return _diminishing_sum(get_meta_level("unlock_mage"), 0.18, 0.14)
+
+
 func get_base_max_squad() -> int:
 	var lvl: int = get_meta_level("tribe_capacity")
 	# Lv1:+1, Lv2:+2, Lv3:+3, then triangular sliding scale (Lv5:+4, Lv8:+5, Lv12:+6...)
@@ -381,6 +408,14 @@ func get_meta_summary(upgrade_id: String) -> String:
 			return "Current: +%d%% Bloodline & Adaptation Power  (Next: +%.1f%%)" % [int(roundf(cur_r * 100.0)), nxt_r * 100.0]
 		"chrono_vault":
 			return "Current: %d%% Offline Efficiency & +%d%% Chronons" % [int(roundf(get_offline_efficiency() * 100.0)), int(roundf(get_vault_chronon_bonus() * 100.0))]
+		"unlock_rogue":
+			if lvl <= 0:
+				return "Locked — Buy Rank 1 to unlock MELEE Rogues in Drafts!"
+			return "UNLOCKED! Rogues gain +%d%% Crit & +%d%% ATK Speed" % [int(roundf(get_rogue_crit_bonus() * 100.0)), int(roundf(get_rogue_speed_bonus() * 100.0))]
+		"unlock_mage":
+			if lvl <= 0:
+				return "Locked — Buy Rank 1 to unlock RANGED AoE Mages in Drafts!"
+			return "UNLOCKED! Mages gain +%d%% Spell ATK & Splash DMG" % [int(roundf(get_mage_atk_bonus() * 100.0))]
 		"epoch_bronze", "epoch_medieval", "epoch_industrial", "epoch_space", "epoch_startrek":
 			return "Epoch Mastery Total: x%.2f ATK & HP across all timelines" % get_epoch_mastery_multiplier()
 		_:
