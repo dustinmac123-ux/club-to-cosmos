@@ -993,15 +993,15 @@ func _create_draft_card_widget(card: Dictionary, hotkey: int) -> PanelContainer:
 
 	var badge: Label = Label.new()
 	badge.text = "[%d]  %s" % [hotkey, String(card["badge"])]
-	badge.add_theme_color_override("font_color", accent.lightened(0.15))
-	badge.add_theme_font_size_override("font_size", 11)
+	badge.add_theme_color_override("font_color", accent.lightened(0.20))
+	badge.add_theme_font_size_override("font_size", 13)
 	vb.add_child(badge)
 
 	var title: Label = Label.new()
 	title.text = String(card["title"])
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.add_theme_font_size_override("font_size", 16)
-	title.add_theme_color_override("font_color", Color(0.98, 0.98, 1.0))
+	title.add_theme_font_size_override("font_size", 18)
+	title.add_theme_color_override("font_color", Color(0.99, 0.99, 1.0))
 	vb.add_child(title)
 
 	# Trait pills
@@ -1013,8 +1013,8 @@ func _create_draft_card_widget(card: Dictionary, hotkey: int) -> PanelContainer:
 		if not tinfo.is_empty():
 			var pill: Label = Label.new()
 			pill.text = " %s " % String(tinfo["name"]).to_upper()
-			pill.add_theme_font_size_override("font_size", 11)
-			pill.add_theme_color_override("font_color", Color(0.06, 0.08, 0.12))
+			pill.add_theme_font_size_override("font_size", 13)
+			pill.add_theme_color_override("font_color", Color(0.04, 0.06, 0.10))
 			var pstyle: StyleBoxFlat = _make_panel_style(tinfo["color"], tinfo["color"], 0, 5)
 			pstyle.set_content_margin_all(3)
 			pill.add_theme_stylebox_override("normal", pstyle)
@@ -1025,8 +1025,8 @@ func _create_draft_card_widget(card: Dictionary, hotkey: int) -> PanelContainer:
 	desc.text = String(card["desc"])
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	desc.add_theme_font_size_override("font_size", 12)
-	desc.add_theme_color_override("font_color", Color(0.84, 0.88, 0.94))
+	desc.add_theme_font_size_override("font_size", 14)
+	desc.add_theme_color_override("font_color", Color(0.92, 0.95, 1.0))
 	vb.add_child(desc)
 
 	var flv_key: String = ""
@@ -1040,13 +1040,14 @@ func _create_draft_card_widget(card: Dictionary, hotkey: int) -> PanelContainer:
 	var flavor: Label = Label.new()
 	flavor.text = GameDatabase.get_card_flavor(flv_key, c_kind)
 	flavor.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	flavor.add_theme_font_size_override("font_size", 10)
-	flavor.add_theme_color_override("font_color", Color(0.68, 0.72, 0.80))
+	flavor.add_theme_font_size_override("font_size", 13)
+	flavor.add_theme_color_override("font_color", Color(0.84, 0.87, 0.94))
 	vb.add_child(flavor)
 
 	var pick_btn: Button = Button.new()
 	pick_btn.text = "CLAIM [%d]" % hotkey
-	pick_btn.custom_minimum_size = Vector2(0, 36)
+	pick_btn.custom_minimum_size = Vector2(0, 40)
+	pick_btn.add_theme_font_size_override("font_size", 15)
 	pick_btn.add_theme_stylebox_override("normal", _make_panel_style(accent.darkened(0.45), accent, 2, 8))
 	pick_btn.add_theme_stylebox_override("hover", _make_panel_style(accent.darkened(0.25), accent.lightened(0.2), 2, 8))
 	pick_btn.pressed.connect(_pick_draft_card.bind(card))
@@ -1389,61 +1390,61 @@ func _build_ui() -> void:
 	lbl_era_wave.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl_era_wave.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	lbl_era_wave.clip_text = true
-	lbl_era_wave.add_theme_font_size_override("font_size", 14)
-	lbl_era_wave.add_theme_color_override("font_color", Color(0.98, 0.95, 0.88))
+	lbl_era_wave.add_theme_font_size_override("font_size", 16)
+	lbl_era_wave.add_theme_color_override("font_color", Color(0.99, 0.97, 0.92))
 	top_hb.add_child(lbl_era_wave)
 
 	lbl_best = Label.new()
-	lbl_best.add_theme_font_size_override("font_size", 11)
-	lbl_best.add_theme_color_override("font_color", Color(0.62, 0.70, 0.84))
+	lbl_best.add_theme_font_size_override("font_size", 13)
+	lbl_best.add_theme_color_override("font_color", Color(0.76, 0.83, 0.94))
 	top_hb.add_child(lbl_best)
 
 	lbl_biomass = Label.new()
-	lbl_biomass.add_theme_font_size_override("font_size", 12)
-	lbl_biomass.add_theme_color_override("font_color", Color(0.42, 0.95, 0.56))
+	lbl_biomass.add_theme_font_size_override("font_size", 14)
+	lbl_biomass.add_theme_color_override("font_color", Color(0.46, 0.98, 0.60))
 	top_hb.add_child(lbl_biomass)
 
 	lbl_gold = Label.new()
-	lbl_gold.add_theme_font_size_override("font_size", 12)
-	lbl_gold.add_theme_color_override("font_color", Color(1.0, 0.86, 0.30))
+	lbl_gold.add_theme_font_size_override("font_size", 14)
+	lbl_gold.add_theme_color_override("font_color", Color(1.0, 0.88, 0.34))
 	top_hb.add_child(lbl_gold)
 
 	lbl_chronons = Label.new()
-	lbl_chronons.add_theme_font_size_override("font_size", 12)
-	lbl_chronons.add_theme_color_override("font_color", Color(0.42, 0.86, 1.0))
+	lbl_chronons.add_theme_font_size_override("font_size", 14)
+	lbl_chronons.add_theme_color_override("font_color", Color(0.48, 0.90, 1.0))
 	top_hb.add_child(lbl_chronons)
 
 	btn_speed = Button.new()
 	btn_speed.text = "1x"
-	btn_speed.custom_minimum_size = Vector2(36, 28)
-	btn_speed.add_theme_font_size_override("font_size", 11)
+	btn_speed.custom_minimum_size = Vector2(44, 32)
+	btn_speed.add_theme_font_size_override("font_size", 13)
 	btn_speed.pressed.connect(func() -> void: GameState.cycle_speed())
 	top_hb.add_child(btn_speed)
 
 	btn_armory = Button.new()
 	btn_armory.text = "Armory [G]"
-	btn_armory.custom_minimum_size = Vector2(96, 28)
+	btn_armory.custom_minimum_size = Vector2(108, 32)
 	btn_armory.clip_text = true
 	btn_armory.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	btn_armory.add_theme_font_size_override("font_size", 11)
+	btn_armory.add_theme_font_size_override("font_size", 13)
 	btn_armory.pressed.connect(_open_armory)
 	top_hb.add_child(btn_armory)
 
 	btn_collapse = Button.new()
 	btn_collapse.text = "Collapse"
-	btn_collapse.custom_minimum_size = Vector2(96, 28)
+	btn_collapse.custom_minimum_size = Vector2(102, 32)
 	btn_collapse.clip_text = true
 	btn_collapse.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	btn_collapse.add_theme_font_size_override("font_size", 11)
+	btn_collapse.add_theme_font_size_override("font_size", 13)
 	btn_collapse.pressed.connect(func() -> void: _trigger_timeline_collapse(current_wave, false))
 	top_hb.add_child(btn_collapse)
 
 	btn_pause = Button.new()
 	btn_pause.text = "Menu [P]"
-	btn_pause.custom_minimum_size = Vector2(108, 28)
+	btn_pause.custom_minimum_size = Vector2(104, 32)
 	btn_pause.clip_text = true
 	btn_pause.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	btn_pause.add_theme_font_size_override("font_size", 11)
+	btn_pause.add_theme_font_size_override("font_size", 13)
 	btn_pause.pressed.connect(_toggle_pause)
 	top_hb.add_child(btn_pause)
 
@@ -1515,8 +1516,8 @@ func _build_ui() -> void:
 	lbl_bind_hint = Label.new()
 	lbl_bind_hint.visible = false
 	lbl_bind_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_bind_hint.add_theme_font_size_override("font_size", 12)
-	lbl_bind_hint.add_theme_color_override("font_color", Color(1.0, 0.90, 0.34))
+	lbl_bind_hint.add_theme_font_size_override("font_size", 14)
+	lbl_bind_hint.add_theme_color_override("font_color", Color(1.0, 0.92, 0.38))
 	hotbar_vb.add_child(lbl_bind_hint)
 
 	hotbar_box = HBoxContainer.new()
@@ -1526,38 +1527,38 @@ func _build_ui() -> void:
 	for slot_i in range(6):
 		var hb_btn: Button = Button.new()
 		hb_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		hb_btn.custom_minimum_size = Vector2(0, 32)
+		hb_btn.custom_minimum_size = Vector2(0, 35)
 		hb_btn.clip_text = true
 		hb_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		hb_btn.add_theme_font_size_override("font_size", 11)
+		hb_btn.add_theme_font_size_override("font_size", 13)
 		hb_btn.pressed.connect(_on_hotbar_slot_activated.bind(slot_i))
 		hotbar_box.add_child(hb_btn)
 		hotbar_buttons.append(hb_btn)
 
-	# --- 4. BOTTOM COMMAND DECK (COMPACT 3 COLUMNS — NEVER GROWS OVER ARENA) ---
+	# --- 4. BOTTOM COMMAND DECK (COMPACT 3 COLUMNS — STEAM DECK READABLE, NEVER GROWS OVER ARENA) ---
 	deck_margin = MarginContainer.new()
 	deck_margin.add_theme_constant_override("margin_left", 8)
 	deck_margin.add_theme_constant_override("margin_right", 8)
 	deck_margin.add_theme_constant_override("margin_bottom", 6)
-	deck_margin.custom_minimum_size = Vector2(0, 186)
+	deck_margin.custom_minimum_size = Vector2(0, 202)
 	deck_margin.size_flags_vertical = Control.SIZE_SHRINK_END
 	main_vbox.add_child(deck_margin)
 
 	var deck_hb: HBoxContainer = HBoxContainer.new()
 	deck_hb.add_theme_constant_override("separation", 8)
-	deck_hb.custom_minimum_size = Vector2(0, 180)
+	deck_hb.custom_minimum_size = Vector2(0, 196)
 	deck_margin.add_child(deck_hb)
 
 	# Col 1: Tabbed Squad Roster & Relics (Zero visible scrollbars!)
 	squad_panel = PanelContainer.new()
 	squad_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	squad_panel.size_flags_stretch_ratio = 1.25
-	squad_panel.custom_minimum_size = Vector2(0, 180)
+	squad_panel.size_flags_stretch_ratio = 1.28
+	squad_panel.custom_minimum_size = Vector2(0, 196)
 	squad_panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.08, 0.10, 0.15), Color(0.20, 0.25, 0.38), 1, 8))
 	deck_hb.add_child(squad_panel)
 
 	var squad_vb: VBoxContainer = VBoxContainer.new()
-	squad_vb.add_theme_constant_override("separation", 5)
+	squad_vb.add_theme_constant_override("separation", 4)
 	squad_panel.add_child(squad_vb)
 
 	var tab_hb: HBoxContainer = HBoxContainer.new()
@@ -1566,15 +1567,15 @@ func _build_ui() -> void:
 
 	btn_tab_warband = Button.new()
 	btn_tab_warband.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn_tab_warband.custom_minimum_size = Vector2(0, 26)
-	btn_tab_warband.add_theme_font_size_override("font_size", 11)
+	btn_tab_warband.custom_minimum_size = Vector2(0, 28)
+	btn_tab_warband.add_theme_font_size_override("font_size", 13)
 	btn_tab_warband.pressed.connect(func() -> void: _set_squad_tab(false))
 	tab_hb.add_child(btn_tab_warband)
 
 	btn_tab_relics = Button.new()
 	btn_tab_relics.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn_tab_relics.custom_minimum_size = Vector2(0, 26)
-	btn_tab_relics.add_theme_font_size_override("font_size", 11)
+	btn_tab_relics.custom_minimum_size = Vector2(0, 28)
+	btn_tab_relics.add_theme_font_size_override("font_size", 13)
 	btn_tab_relics.pressed.connect(func() -> void: _set_squad_tab(true))
 	tab_hb.add_child(btn_tab_relics)
 
@@ -1606,7 +1607,7 @@ func _build_ui() -> void:
 	cmd_panel = PanelContainer.new()
 	cmd_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cmd_panel.size_flags_stretch_ratio = 1.15
-	cmd_panel.custom_minimum_size = Vector2(0, 180)
+	cmd_panel.custom_minimum_size = Vector2(0, 196)
 	cmd_panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.08, 0.10, 0.15), Color(0.20, 0.25, 0.38), 1, 8))
 	deck_hb.add_child(cmd_panel)
 
@@ -1618,8 +1619,8 @@ func _build_ui() -> void:
 	lbl_selected_unit.text = "UNIT POWERS (CLICK A CHARACTER)"
 	lbl_selected_unit.clip_text = true
 	lbl_selected_unit.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	lbl_selected_unit.add_theme_font_size_override("font_size", 11)
-	lbl_selected_unit.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
+	lbl_selected_unit.add_theme_font_size_override("font_size", 13)
+	lbl_selected_unit.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
 	cmd_vb.add_child(lbl_selected_unit)
 
 	selected_powers_box = VBoxContainer.new()
@@ -1632,37 +1633,37 @@ func _build_ui() -> void:
 
 	btn_upg_atk = Button.new()
 	btn_upg_atk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn_upg_atk.custom_minimum_size = Vector2(0, 26)
+	btn_upg_atk.custom_minimum_size = Vector2(0, 30)
 	btn_upg_atk.clip_text = true
 	btn_upg_atk.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	btn_upg_atk.add_theme_font_size_override("font_size", 11)
+	btn_upg_atk.add_theme_font_size_override("font_size", 13)
 	btn_upg_atk.pressed.connect(_on_buy_atk)
 	upg_grid.add_child(btn_upg_atk)
 
 	btn_upg_hp = Button.new()
 	btn_upg_hp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn_upg_hp.custom_minimum_size = Vector2(0, 26)
+	btn_upg_hp.custom_minimum_size = Vector2(0, 30)
 	btn_upg_hp.clip_text = true
 	btn_upg_hp.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	btn_upg_hp.add_theme_font_size_override("font_size", 11)
+	btn_upg_hp.add_theme_font_size_override("font_size", 13)
 	btn_upg_hp.pressed.connect(_on_buy_hp)
 	upg_grid.add_child(btn_upg_hp)
 
 	btn_rally = Button.new()
 	btn_rally.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn_rally.custom_minimum_size = Vector2(0, 26)
+	btn_rally.custom_minimum_size = Vector2(0, 30)
 	btn_rally.clip_text = true
 	btn_rally.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	btn_rally.add_theme_font_size_override("font_size", 11)
+	btn_rally.add_theme_font_size_override("font_size", 13)
 	btn_rally.pressed.connect(_on_buy_rally)
 	upg_grid.add_child(btn_rally)
 
 	btn_buy_draft = Button.new()
 	btn_buy_draft.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn_buy_draft.custom_minimum_size = Vector2(0, 30)
+	btn_buy_draft.custom_minimum_size = Vector2(0, 34)
 	btn_buy_draft.clip_text = true
 	btn_buy_draft.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	btn_buy_draft.add_theme_font_size_override("font_size", 12)
+	btn_buy_draft.add_theme_font_size_override("font_size", 14)
 	btn_buy_draft.pressed.connect(_on_buy_draft)
 	cmd_vb.add_child(btn_buy_draft)
 
@@ -1670,7 +1671,7 @@ func _build_ui() -> void:
 	auto_panel = PanelContainer.new()
 	auto_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	auto_panel.size_flags_stretch_ratio = 1.0
-	auto_panel.custom_minimum_size = Vector2(0, 180)
+	auto_panel.custom_minimum_size = Vector2(0, 196)
 	auto_panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.08, 0.10, 0.15), Color(0.20, 0.25, 0.38), 1, 8))
 	deck_hb.add_child(auto_panel)
 
@@ -1681,8 +1682,8 @@ func _build_ui() -> void:
 
 	var auto_title: Label = Label.new()
 	auto_title.text = "IDLE AUTOMATION"
-	auto_title.add_theme_font_size_override("font_size", 12)
-	auto_title.add_theme_color_override("font_color", Color(0.84, 0.56, 1.0))
+	auto_title.add_theme_font_size_override("font_size", 14)
+	auto_title.add_theme_color_override("font_color", Color(0.88, 0.64, 1.0))
 	auto_vb.add_child(auto_title)
 
 	var chk_grid: GridContainer = GridContainer.new()
@@ -1693,25 +1694,25 @@ func _build_ui() -> void:
 
 	chk_auto_skill = CheckButton.new()
 	chk_auto_skill.text = "Auto-Skill"
-	chk_auto_skill.add_theme_font_size_override("font_size", 11)
+	chk_auto_skill.add_theme_font_size_override("font_size", 13)
 	chk_auto_skill.toggled.connect(func(v: bool) -> void: GameState.auto_skill_enabled = v; GameState.save_game())
 	chk_grid.add_child(chk_auto_skill)
 
 	chk_auto_draft = CheckButton.new()
 	chk_auto_draft.text = "Auto-Draft"
-	chk_auto_draft.add_theme_font_size_override("font_size", 11)
+	chk_auto_draft.add_theme_font_size_override("font_size", 13)
 	chk_auto_draft.toggled.connect(func(v: bool) -> void: GameState.auto_draft_enabled = v; GameState.save_game())
 	chk_grid.add_child(chk_auto_draft)
 
 	chk_auto_upg = CheckButton.new()
 	chk_auto_upg.text = "Auto-Bio"
-	chk_auto_upg.add_theme_font_size_override("font_size", 11)
+	chk_auto_upg.add_theme_font_size_override("font_size", 13)
 	chk_auto_upg.toggled.connect(func(v: bool) -> void: GameState.auto_upgrade_enabled = v; GameState.save_game())
 	chk_grid.add_child(chk_auto_upg)
 
 	chk_auto_restart = CheckButton.new()
 	chk_auto_restart.text = "Auto-Loop"
-	chk_auto_restart.add_theme_font_size_override("font_size", 11)
+	chk_auto_restart.add_theme_font_size_override("font_size", 13)
 	chk_auto_restart.toggled.connect(func(v: bool) -> void: GameState.auto_restart_enabled = v; GameState.save_game())
 	chk_grid.add_child(chk_auto_restart)
 
@@ -1719,7 +1720,7 @@ func _build_ui() -> void:
 	prio_hb.add_theme_constant_override("separation", 6)
 	var prio_lbl: Label = Label.new()
 	prio_lbl.text = "Prio:"
-	prio_lbl.add_theme_font_size_override("font_size", 11)
+	prio_lbl.add_theme_font_size_override("font_size", 13)
 	prio_hb.add_child(prio_lbl)
 	opt_priority = OptionButton.new()
 	opt_priority.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1730,7 +1731,7 @@ func _build_ui() -> void:
 
 	var delay_lbl: Label = Label.new()
 	delay_lbl.text = "Wait:"
-	delay_lbl.add_theme_font_size_override("font_size", 11)
+	delay_lbl.add_theme_font_size_override("font_size", 13)
 	prio_hb.add_child(delay_lbl)
 	opt_popup_delay = OptionButton.new()
 	for sec in POPUP_DELAY_OPTIONS:
@@ -1742,7 +1743,7 @@ func _build_ui() -> void:
 	var era_hb: HBoxContainer = HBoxContainer.new()
 	var era_lbl: Label = Label.new()
 	era_lbl.text = "Start Era:"
-	era_lbl.add_theme_font_size_override("font_size", 11)
+	era_lbl.add_theme_font_size_override("font_size", 13)
 	era_hb.add_child(era_lbl)
 	opt_start_era = OptionButton.new()
 	opt_start_era.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1832,7 +1833,7 @@ func _build_draft_overlay() -> void:
 
 	lbl_draft_quip = Label.new()
 	lbl_draft_quip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_draft_quip.add_theme_font_size_override("font_size", 11)
+	lbl_draft_quip.add_theme_font_size_override("font_size", 13)
 	lbl_draft_quip.add_theme_color_override("font_color", Color(0.64, 0.70, 0.80))
 	vb.add_child(lbl_draft_quip)
 
@@ -1903,7 +1904,7 @@ func _build_collapse_overlay() -> void:
 
 	lbl_collapse_quip = Label.new()
 	lbl_collapse_quip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_collapse_quip.add_theme_font_size_override("font_size", 11)
+	lbl_collapse_quip.add_theme_font_size_override("font_size", 13)
 	lbl_collapse_quip.add_theme_color_override("font_color", Color(0.64, 0.70, 0.80))
 	vb.add_child(lbl_collapse_quip)
 
@@ -1957,8 +1958,8 @@ func _build_archive_overlay() -> void:
 	lbl_archive_summary = Label.new()
 	lbl_archive_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_archive_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl_archive_summary.add_theme_font_size_override("font_size", 12)
-	lbl_archive_summary.add_theme_color_override("font_color", Color(1.0, 0.88, 0.56))
+	lbl_archive_summary.add_theme_font_size_override("font_size", 14)
+	lbl_archive_summary.add_theme_color_override("font_color", Color(1.0, 0.90, 0.62))
 	archive_summary_panel.add_child(lbl_archive_summary)
 
 	# Interactive Constellation Skill Tree Canvas
@@ -1998,14 +1999,14 @@ func _build_archive_overlay() -> void:
 	insp_hb.add_child(insp_vb)
 
 	lbl_node_title = Label.new()
-	lbl_node_title.add_theme_font_size_override("font_size", 15)
-	lbl_node_title.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45))
+	lbl_node_title.add_theme_font_size_override("font_size", 18)
+	lbl_node_title.add_theme_color_override("font_color", Color(1.0, 0.94, 0.50))
 	insp_vb.add_child(lbl_node_title)
 
 	lbl_node_desc = Label.new()
 	lbl_node_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl_node_desc.add_theme_font_size_override("font_size", 12)
-	lbl_node_desc.add_theme_color_override("font_color", Color(0.82, 0.87, 0.94))
+	lbl_node_desc.add_theme_font_size_override("font_size", 14)
+	lbl_node_desc.add_theme_color_override("font_color", Color(0.90, 0.94, 1.0))
 	insp_vb.add_child(lbl_node_desc)
 
 	btn_node_buy = Button.new()
@@ -2043,7 +2044,7 @@ func _build_archive_overlay() -> void:
 
 	lbl_archive_auto = Label.new()
 	lbl_archive_auto.visible = false
-	lbl_archive_auto.add_theme_font_size_override("font_size", 12)
+	lbl_archive_auto.add_theme_font_size_override("font_size", 14)
 	lbl_archive_auto.add_theme_color_override("font_color", Color(0.86, 0.56, 1.0))
 	footer.add_child(lbl_archive_auto)
 
@@ -2075,8 +2076,8 @@ func _build_archive_overlay() -> void:
 
 	lbl_archive_quip = Label.new()
 	lbl_archive_quip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_archive_quip.add_theme_font_size_override("font_size", 11)
-	lbl_archive_quip.add_theme_color_override("font_color", Color(0.64, 0.70, 0.80))
+	lbl_archive_quip.add_theme_font_size_override("font_size", 13)
+	lbl_archive_quip.add_theme_color_override("font_color", Color(0.82, 0.86, 0.94))
 	vb.add_child(lbl_archive_quip)
 
 
@@ -2131,7 +2132,7 @@ func _build_pause_overlay() -> void:
 
 	var audio_hdr: Label = Label.new()
 	audio_hdr.text = "AUDIO MIXER (MUSIC & SFX)"
-	audio_hdr.add_theme_font_size_override("font_size", 11)
+	audio_hdr.add_theme_font_size_override("font_size", 13)
 	audio_hdr.add_theme_color_override("font_color", Color(0.68, 0.84, 1.0))
 	audio_vb.add_child(audio_hdr)
 
@@ -2142,7 +2143,7 @@ func _build_pause_overlay() -> void:
 	btn_music = Button.new()
 	btn_music.text = "Music: ON"
 	btn_music.custom_minimum_size = Vector2(108, 32)
-	btn_music.add_theme_font_size_override("font_size", 12)
+	btn_music.add_theme_font_size_override("font_size", 14)
 	btn_music.pressed.connect(func() -> void:
 		var is_on: bool = GameState.music_enabled and GameState.music_volume > 0.001
 		if is_on:
@@ -2178,7 +2179,7 @@ func _build_pause_overlay() -> void:
 	lbl_music_vol = Label.new()
 	lbl_music_vol.custom_minimum_size = Vector2(44, 0)
 	lbl_music_vol.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	lbl_music_vol.add_theme_font_size_override("font_size", 12)
+	lbl_music_vol.add_theme_font_size_override("font_size", 14)
 	lbl_music_vol.add_theme_color_override("font_color", Color(0.88, 0.94, 1.0))
 	music_row.add_child(lbl_music_vol)
 
@@ -2189,7 +2190,7 @@ func _build_pause_overlay() -> void:
 	btn_sfx = Button.new()
 	btn_sfx.text = "SFX: ON"
 	btn_sfx.custom_minimum_size = Vector2(108, 32)
-	btn_sfx.add_theme_font_size_override("font_size", 12)
+	btn_sfx.add_theme_font_size_override("font_size", 14)
 	btn_sfx.pressed.connect(func() -> void:
 		var is_on: bool = GameState.sfx_enabled and GameState.sfx_volume > 0.001
 		if is_on:
@@ -2226,7 +2227,7 @@ func _build_pause_overlay() -> void:
 	lbl_sfx_vol = Label.new()
 	lbl_sfx_vol.custom_minimum_size = Vector2(44, 0)
 	lbl_sfx_vol.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	lbl_sfx_vol.add_theme_font_size_override("font_size", 12)
+	lbl_sfx_vol.add_theme_font_size_override("font_size", 14)
 	lbl_sfx_vol.add_theme_color_override("font_color", Color(0.88, 0.94, 1.0))
 	sfx_row.add_child(lbl_sfx_vol)
 
@@ -2242,7 +2243,7 @@ func _build_pause_overlay() -> void:
 	lbl_pause_quip = Label.new()
 	lbl_pause_quip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_pause_quip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl_pause_quip.add_theme_font_size_override("font_size", 11)
+	lbl_pause_quip.add_theme_font_size_override("font_size", 13)
 	lbl_pause_quip.add_theme_color_override("font_color", Color(0.64, 0.70, 0.80))
 	vb.add_child(lbl_pause_quip)
 
@@ -2430,10 +2431,10 @@ func _refresh_hotbar_and_selected_powers() -> void:
 
 		var cast_btn: Button = Button.new()
 		cast_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cast_btn.custom_minimum_size = Vector2(0, 25)
+		cast_btn.custom_minimum_size = Vector2(0, 28)
 		cast_btn.clip_text = true
 		cast_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		cast_btn.add_theme_font_size_override("font_size", 11)
+		cast_btn.add_theme_font_size_override("font_size", 13)
 		var cd: float = sel.get_power_cd(pid)
 		var ready: bool = sel.is_power_ready(pid) and arena.battle_active and not arena.is_paused
 		var col: Color = pd["color"]
@@ -2450,8 +2451,8 @@ func _refresh_hotbar_and_selected_powers() -> void:
 			if int(hotbar_slots[si]["unit_uid"]) == sel.uid and String(hotbar_slots[si]["power_id"]) == pid:
 				bound_keys.append(str(si + 1))
 		bind_btn.text = ("Key [%s]" % ",".join(PackedStringArray(bound_keys))) if not bound_keys.is_empty() else "Bind 1-6"
-		bind_btn.custom_minimum_size = Vector2(78, 25)
-		bind_btn.add_theme_font_size_override("font_size", 11)
+		bind_btn.custom_minimum_size = Vector2(88, 28)
+		bind_btn.add_theme_font_size_override("font_size", 13)
 		bind_btn.tooltip_text = "Click, then press 1–6 (or click a hotbar slot) to bind this power."
 		bind_btn.pressed.connect(_start_bind_power.bind(sel.uid, pid))
 		row.add_child(bind_btn)
@@ -2618,8 +2619,8 @@ func _refresh_traits_bar() -> void:
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var tier_tag: String = " [MAX]" if tier_max else (" [ON]" if active else "")
 		lbl.text = "%s  %d/4%s" % [String(tinfo["name"]), cnt, tier_tag]
-		lbl.add_theme_font_size_override("font_size", 12)
-		lbl.add_theme_color_override("font_color", col.lightened(0.25) if active else Color(0.55, 0.60, 0.70))
+		lbl.add_theme_font_size_override("font_size", 13)
+		lbl.add_theme_color_override("font_color", col.lightened(0.28) if active else Color(0.74, 0.80, 0.90))
 		pill.add_child(lbl)
 		traits_bar.add_child(pill)
 
@@ -2675,14 +2676,14 @@ func _refresh_squad_and_relics() -> void:
 		name_btn.flat = true
 		name_btn.clip_text = true
 		name_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		name_btn.add_theme_font_size_override("font_size", 11)
-		name_btn.add_theme_color_override("font_color", Color(1.0, 0.92, 0.42) if u.uid == selected_unit_uid else u.color.lightened(0.25))
+		name_btn.add_theme_font_size_override("font_size", 13)
+		name_btn.add_theme_color_override("font_color", Color(1.0, 0.94, 0.46) if u.uid == selected_unit_uid else u.color.lightened(0.32))
 		name_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_btn.pressed.connect(_select_unit_from_list.bind(u))
 		row.add_child(name_btn)
 
 		var stat_lbl: Label = Label.new()
-		stat_lbl.add_theme_font_size_override("font_size", 11)
+		stat_lbl.add_theme_font_size_override("font_size", 13)
 		row.add_child(stat_lbl)
 		_squad_stat_labels[u.uid] = stat_lbl
 		squad_list_box.add_child(row)
@@ -2693,8 +2694,8 @@ func _refresh_squad_and_relics() -> void:
 	if relics.is_empty():
 		var none_lbl: Label = Label.new()
 		none_lbl.text = "None yet — spend Biomass on Buy Draft [D]!"
-		none_lbl.add_theme_font_size_override("font_size", 11)
-		none_lbl.add_theme_color_override("font_color", Color(0.52, 0.56, 0.65))
+		none_lbl.add_theme_font_size_override("font_size", 13)
+		none_lbl.add_theme_color_override("font_color", Color(0.74, 0.80, 0.88))
 		relics_wrap.add_child(none_lbl)
 	else:
 		for rid in relics:
@@ -2706,7 +2707,7 @@ func _refresh_squad_and_relics() -> void:
 			chip.text = " %s x%d " % [String(rdef["name"]), cnt]
 			chip.tooltip_text = String(rdef["desc"])
 			chip.mouse_filter = Control.MOUSE_FILTER_STOP
-			chip.add_theme_font_size_override("font_size", 11)
+			chip.add_theme_font_size_override("font_size", 13)
 			var col: Color = rdef["color"]
 			chip.add_theme_color_override("font_color", col.lightened(0.3))
 			var st: StyleBoxFlat = _make_panel_style(col.darkened(0.72), col, 1, 5)

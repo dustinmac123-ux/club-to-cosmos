@@ -112,5 +112,7 @@ func _draw() -> void:
 	GearRenderer.draw_front_gear(self, slot_idx, sprite_h, _time, _swing_timer)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-	var font: Font = ThemeDB.fallback_font
-	draw_string(font, Vector2(0, 18), "SLOT %d — %s" % [slot_idx + 1, unit_title.to_upper()], HORIZONTAL_ALIGNMENT_CENTER, w, 11, Color(1.0, 0.90, 0.44))
+	var font: Font = get_theme_default_font()
+	var title_txt: String = "SLOT %d — %s" % [slot_idx + 1, unit_title.to_upper()]
+	draw_string(font, Vector2(1.0, 21.0), title_txt, HORIZONTAL_ALIGNMENT_CENTER, w, 14, Color(0.0, 0.0, 0.0, 0.85))
+	draw_string(font, Vector2(0.0, 20.0), title_txt, HORIZONTAL_ALIGNMENT_CENTER, w, 14, Color(1.0, 0.92, 0.48))

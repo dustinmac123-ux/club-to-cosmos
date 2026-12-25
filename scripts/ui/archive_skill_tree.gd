@@ -132,24 +132,24 @@ func _draw() -> void:
 	draw_arc(core_pt, minf(w, h) * 0.44, 0.0, TAU, 64, Color(0.22, 0.34, 0.56, 0.16), 1.2)
 
 	# Branch headings + top-center purchasable upgrade banner
-	var font: Font = ThemeDB.fallback_font
+	var font: Font = get_theme_default_font()
 	var affordable_count: int = 0
 	for m_chk in GameDatabase.META_UPGRADES:
 		if GameState.can_buy_meta(String(m_chk["id"])):
 			affordable_count += 1
-	draw_string(font, Vector2(18, 22), "EVOLUTIONARY POWER & WARBAND", HORIZONTAL_ALIGNMENT_LEFT, 320, 12, Color(0.98, 0.78, 0.36, 0.85))
-	draw_string(font, Vector2(w - 338, 22), "CHRONO AUTOMATION & WARP TECH", HORIZONTAL_ALIGNMENT_RIGHT, 320, 12, Color(0.68, 0.58, 1.0, 0.85))
+	_draw_crisp_text(font, Vector2(16, 22), "EVOLUTIONARY POWER & WARBAND", HORIZONTAL_ALIGNMENT_LEFT, 340, 13, Color(1.0, 0.82, 0.42, 0.95))
+	_draw_crisp_text(font, Vector2(w - 356, 22), "CHRONO AUTOMATION & WARP TECH", HORIZONTAL_ALIGNMENT_RIGHT, 340, 13, Color(0.76, 0.66, 1.0, 0.95))
 	if affordable_count > 0:
-		var bw: float = 410.0
+		var bw: float = 470.0
 		var bx: float = (w - bw) * 0.5
 		var pulse_a: float = 0.78 + 0.22 * sin(_time * 4.5)
-		draw_rect(Rect2(bx, 6.0, bw, 22.0), Color(0.06, 0.26, 0.14, 0.92))
-		draw_rect(Rect2(bx, 6.0, bw, 22.0), Color(0.32, 1.0, 0.56, pulse_a), false, 1.8)
+		draw_rect(Rect2(bx, 5.0, bw, 24.0), Color(0.06, 0.26, 0.14, 0.95))
+		draw_rect(Rect2(bx, 5.0, bw, 24.0), Color(0.32, 1.0, 0.56, pulse_a), false, 1.8)
 		var btxt: String = "★ %d UPGRADE%s READY — CLICK ANY GREEN [BUY!] NODE ★" % [affordable_count, "S" if affordable_count != 1 else ""]
-		draw_string(font, Vector2(bx, 21.0), btxt, HORIZONTAL_ALIGNMENT_CENTER, bw, 11, Color(0.54, 1.0, 0.70))
+		_draw_crisp_text(font, Vector2(bx, 22.0), btxt, HORIZONTAL_ALIGNMENT_CENTER, bw, 13, Color(0.62, 1.0, 0.76))
 	else:
-		draw_string(font, Vector2(0, 22.0), "Earn Chronons in battle to light up purchasable nodes", HORIZONTAL_ALIGNMENT_CENTER, w, 11, Color(0.55, 0.62, 0.74, 0.80))
-	draw_string(font, Vector2(0, h - 10), "EPOCH BREAKTHROUGHS (CONQUER ESCALATING BOSSES: W15 • W40 • W80 • W140 • W225)", HORIZONTAL_ALIGNMENT_CENTER, w, 11, Color(1.0, 0.88, 0.42, 0.82))
+		_draw_crisp_text(font, Vector2(0, 22.0), "Earn Chronons in battle to light up purchasable nodes", HORIZONTAL_ALIGNMENT_CENTER, w, 13, Color(0.74, 0.80, 0.92, 0.92))
+	_draw_crisp_text(font, Vector2(0, h - 9), "EPOCH BREAKTHROUGHS (CONQUER BOSSES: W15 • W40 • W80 • W140 • W225)", HORIZONTAL_ALIGNMENT_CENTER, w, 13, Color(1.0, 0.90, 0.46, 0.95))
 
 	# 1. Draw connecting constellation edges first
 	for m in GameDatabase.META_UPGRADES:
@@ -186,11 +186,11 @@ func _draw() -> void:
 	draw_arc(core_pt, core_r + 6.0, _time * 0.8, _time * 0.8 + 4.8, 28, Color(0.40, 0.86, 1.0, 0.72), 2.0)
 	draw_circle(core_pt, core_r, Color(0.08, 0.12, 0.22))
 	draw_arc(core_pt, core_r, 0.0, TAU, 32, Color(0.45, 0.90, 1.0), 2.6)
-	draw_string(font, core_pt + Vector2(-36, -2), "TEMPORAL", HORIZONTAL_ALIGNMENT_CENTER, 72, 9, Color(0.65, 0.92, 1.0))
-	draw_string(font, core_pt + Vector2(-36, 10), "GEN %d" % GameState.generation, HORIZONTAL_ALIGNMENT_CENTER, 72, 10, Color(1.0, 0.90, 0.42))
+	_draw_crisp_text(font, core_pt + Vector2(-40, -2), "TEMPORAL", HORIZONTAL_ALIGNMENT_CENTER, 80, 10, Color(0.76, 0.95, 1.0))
+	_draw_crisp_text(font, core_pt + Vector2(-40, 12), "GEN %d" % GameState.generation, HORIZONTAL_ALIGNMENT_CENTER, 80, 12, Color(1.0, 0.92, 0.48))
 	var grit_atk: int = int(roundf(GameState.get_death_atk_bonus() * 100.0))
 	var grit_hp: int = int(roundf(GameState.get_death_hp_bonus() * 100.0))
-	draw_string(font, core_pt + Vector2(-115, -core_r - 12), "Bloodline: +%d%% ATK / +%d%% HP (%d fallen)" % [grit_atk, grit_hp, GameState.total_unit_deaths], HORIZONTAL_ALIGNMENT_CENTER, 230, 9, Color(0.56, 0.88, 1.0, 0.90))
+	_draw_crisp_text(font, core_pt + Vector2(-140, -core_r - 12), "Bloodline: +%d%% ATK / +%d%% HP (%d fallen)" % [grit_atk, grit_hp, GameState.total_unit_deaths], HORIZONTAL_ALIGNMENT_CENTER, 280, 12, Color(0.72, 0.94, 1.0, 0.98))
 
 	# 3. Draw every Skill Tree Node
 	for m in GameDatabase.META_UPGRADES:
@@ -242,35 +242,40 @@ func _draw() -> void:
 
 		# Crisp floating [BUY!] pill badge on top-right corner of every affordable node
 		if can_buy:
-			var badge_rect: Rect2 = Rect2(pt.x + 6.0, pt.y - NODE_RADIUS - 8.0, 34.0, 14.0)
+			var badge_rect: Rect2 = Rect2(pt.x + 5.0, pt.y - NODE_RADIUS - 10.0, 40.0, 16.0)
 			draw_rect(badge_rect, Color(0.22, 0.96, 0.50))
 			draw_rect(badge_rect, Color(0.95, 1.0, 0.85), false, 1.2)
-			draw_string(font, Vector2(badge_rect.position.x, badge_rect.position.y + 10.5), "BUY!", HORIZONTAL_ALIGNMENT_CENTER, badge_rect.size.x, 9, Color(0.03, 0.10, 0.05))
+			draw_string(font, Vector2(badge_rect.position.x, badge_rect.position.y + 12.5), "BUY!", HORIZONTAL_ALIGNMENT_CENTER, badge_rect.size.x, 11, Color(0.02, 0.08, 0.04))
 
-		# Node name below + rank/cost pill
-		var label_col: Color = Color(0.68, 1.0, 0.78) if can_buy else (Color(0.92, 0.95, 1.0) if unlocked else Color(0.45, 0.49, 0.58))
-		draw_string(font, pt + Vector2(-58, NODE_RADIUS + 12), String(m["name"]), HORIZONTAL_ALIGNMENT_CENTER, 116, 10, label_col)
+		# Node name below + rank/cost pill (crisp high-contrast with dark drop-shadow for handheld screens!)
+		var label_col: Color = Color(0.76, 1.0, 0.84) if can_buy else (Color(0.96, 0.98, 1.0) if unlocked else Color(0.64, 0.68, 0.78))
+		_draw_crisp_text(font, pt + Vector2(-72, NODE_RADIUS + 13), String(m["name"]), HORIZONTAL_ALIGNMENT_CENTER, 144, 12, label_col)
 		var sub_txt: String
 		var sub_col: Color
 		if maxed:
 			sub_txt = "UNLOCKED" if max_lvl == 1 else "MAX (%d/%d)" % [lvl, max_lvl]
-			sub_col = Color(1.0, 0.88, 0.34)
+			sub_col = Color(1.0, 0.90, 0.40)
 		elif not unlocked:
 			sub_txt = "LOCKED"
-			sub_col = Color(0.50, 0.48, 0.56)
+			sub_col = Color(0.66, 0.64, 0.74)
 		elif max_lvl <= 0:
 			sub_txt = ("▲ Lv.%d • %s Chr" if can_buy else "Lv.%d • %s Chr") % [lvl, FormatUtil.format_num(cost)]
-			sub_col = Color(0.38, 1.0, 0.58) if can_buy else Color(0.56, 0.62, 0.72)
+			sub_col = Color(0.46, 1.0, 0.66) if can_buy else Color(0.76, 0.82, 0.92)
 		else:
 			sub_txt = ("▲ %d/%d • %s Chr" if can_buy else "%d/%d • %s Chr") % [lvl, max_lvl, FormatUtil.format_num(cost)]
-			sub_col = Color(0.38, 1.0, 0.58) if can_buy else Color(0.56, 0.62, 0.72)
-		draw_string(font, pt + Vector2(-58, NODE_RADIUS + 23), sub_txt, HORIZONTAL_ALIGNMENT_CENTER, 116, 9, sub_col)
+			sub_col = Color(0.46, 1.0, 0.66) if can_buy else Color(0.76, 0.82, 0.92)
+		_draw_crisp_text(font, pt + Vector2(-72, NODE_RADIUS + 26), sub_txt, HORIZONTAL_ALIGNMENT_CENTER, 144, 11, sub_col)
 
 	# 4. Celebratory purchase bursts
 	for b in _bursts:
 		var alpha: float = clampf(float(b["life"]) / float(b["max_life"]), 0.0, 1.0)
 		var col: Color = b["col"]
 		draw_circle(b["pos"], float(b["size"]) * alpha, Color(col.r, col.g, col.b, alpha))
+
+
+func _draw_crisp_text(font: Font, pos: Vector2, txt: String, align: HorizontalAlignment, max_w: float, fsize: int, col: Color) -> void:
+	draw_string(font, pos + Vector2(1.2, 1.2), txt, align, max_w, fsize, Color(0.0, 0.0, 0.0, 0.92))
+	draw_string(font, pos, txt, align, max_w, fsize, col)
 
 
 func _draw_node_icon(c: Vector2, kind: String, col: Color) -> void:

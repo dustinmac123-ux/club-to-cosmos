@@ -96,12 +96,12 @@ func _build_ui() -> void:
 
 	var title: Label = Label.new()
 	title.text = "WARBAND ARMORY & FORGE"
-	title.add_theme_font_size_override("font_size", 19)
+	title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.34))
 	hdr.add_child(title)
 
 	lbl_gold = Label.new()
-	lbl_gold.add_theme_font_size_override("font_size", 16)
+	lbl_gold.add_theme_font_size_override("font_size", 18)
 	lbl_gold.add_theme_color_override("font_color", Color(1.0, 0.88, 0.32))
 	hdr.add_child(lbl_gold)
 
@@ -139,7 +139,7 @@ func _build_ui() -> void:
 
 	var s_lbl: Label = Label.new()
 	s_lbl.text = "SELECT WARBAND SLOT (GEAR PERSISTS ACROSS RUNS)"
-	s_lbl.add_theme_font_size_override("font_size", 10)
+	s_lbl.add_theme_font_size_override("font_size", 13)
 	s_lbl.add_theme_color_override("font_color", Color(0.66, 0.78, 0.94))
 	c1_vb.add_child(s_lbl)
 
@@ -164,7 +164,7 @@ func _build_ui() -> void:
 
 	lbl_slot_bonuses = Label.new()
 	lbl_slot_bonuses.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl_slot_bonuses.add_theme_font_size_override("font_size", 10)
+	lbl_slot_bonuses.add_theme_font_size_override("font_size", 13)
 	lbl_slot_bonuses.add_theme_color_override("font_color", Color(0.54, 0.96, 0.68))
 	c1_vb.add_child(lbl_slot_bonuses)
 
@@ -177,7 +177,7 @@ func _build_ui() -> void:
 	btn_equip_best_slot.custom_minimum_size = Vector2(0, 28)
 	btn_equip_best_slot.clip_text = true
 	btn_equip_best_slot.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	btn_equip_best_slot.add_theme_font_size_override("font_size", 11)
+	btn_equip_best_slot.add_theme_font_size_override("font_size", 13)
 	btn_equip_best_slot.pressed.connect(_on_equip_best_slot)
 	quick_hb.add_child(btn_equip_best_slot)
 
@@ -186,7 +186,7 @@ func _build_ui() -> void:
 	btn_equip_best_all.custom_minimum_size = Vector2(116, 28)
 	btn_equip_best_all.clip_text = true
 	btn_equip_best_all.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	btn_equip_best_all.add_theme_font_size_override("font_size", 11)
+	btn_equip_best_all.add_theme_font_size_override("font_size", 13)
 	btn_equip_best_all.pressed.connect(_on_equip_best_all)
 	quick_hb.add_child(btn_equip_best_all)
 
@@ -241,14 +241,14 @@ func _build_ui() -> void:
 
 	var sort_lbl: Label = Label.new()
 	sort_lbl.text = "Sort by:"
-	sort_lbl.add_theme_font_size_override("font_size", 11)
+	sort_lbl.add_theme_font_size_override("font_size", 13)
 	sort_lbl.add_theme_color_override("font_color", Color(0.74, 0.80, 0.90))
 	gear_toolbar.add_child(sort_lbl)
 
 	opt_gear_sort = OptionButton.new()
 	opt_gear_sort.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	opt_gear_sort.custom_minimum_size = Vector2(0, 26)
-	opt_gear_sort.add_theme_font_size_override("font_size", 11)
+	opt_gear_sort.add_theme_font_size_override("font_size", 13)
 	opt_gear_sort.add_item("Power (Best First)")
 	opt_gear_sort.add_item("Tier (Mythic → Trash)")
 	opt_gear_sort.add_item("Tier (Trash → Mythic)")
@@ -265,7 +265,7 @@ func _build_ui() -> void:
 	btn_salvage_trash = Button.new()
 	btn_salvage_trash.text = "Salvage Trash"
 	btn_salvage_trash.custom_minimum_size = Vector2(110, 26)
-	btn_salvage_trash.add_theme_font_size_override("font_size", 10)
+	btn_salvage_trash.add_theme_font_size_override("font_size", 13)
 	btn_salvage_trash.pressed.connect(_on_salvage_all_trash)
 	gear_toolbar.add_child(btn_salvage_trash)
 
@@ -293,7 +293,7 @@ func _build_ui() -> void:
 
 	var f_title: Label = Label.new()
 	f_title.text = "ERA FORGE (GOLD + MATERIALS)"
-	f_title.add_theme_font_size_override("font_size", 13)
+	f_title.add_theme_font_size_override("font_size", 15)
 	f_title.add_theme_color_override("font_color", Color(1.0, 0.78, 0.34))
 	c3_vb.add_child(f_title)
 
@@ -301,7 +301,7 @@ func _build_ui() -> void:
 	era_hb.add_theme_constant_override("separation", 6)
 	var el: Label = Label.new()
 	el.text = "Craft Era:"
-	el.add_theme_font_size_override("font_size", 12)
+	el.add_theme_font_size_override("font_size", 14)
 	era_hb.add_child(el)
 	opt_forge_era = OptionButton.new()
 	opt_forge_era.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -313,7 +313,7 @@ func _build_ui() -> void:
 
 	lbl_forge_mats = Label.new()
 	lbl_forge_mats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl_forge_mats.add_theme_font_size_override("font_size", 11)
+	lbl_forge_mats.add_theme_font_size_override("font_size", 13)
 	lbl_forge_mats.add_theme_color_override("font_color", Color(0.86, 0.90, 0.96))
 	c3_vb.add_child(lbl_forge_mats)
 
@@ -326,7 +326,7 @@ func _build_ui() -> void:
 	var tip_lbl: Label = Label.new()
 	tip_lbl.text = "Tip: Higher rarity gear rolls Gem (◆) and Visual Flair (★) sockets. Equip gear, then use the Gems/Flair tabs to socket them!"
 	tip_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tip_lbl.add_theme_font_size_override("font_size", 10)
+	tip_lbl.add_theme_font_size_override("font_size", 13)
 	tip_lbl.add_theme_color_override("font_color", Color(0.64, 0.70, 0.80))
 	c3_vb.add_child(tip_lbl)
 
@@ -340,7 +340,7 @@ func _build_ui() -> void:
 
 	lbl_forge_toast = Label.new()
 	lbl_forge_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl_forge_toast.add_theme_font_size_override("font_size", 11)
+	lbl_forge_toast.add_theme_font_size_override("font_size", 13)
 	toast_panel.add_child(lbl_forge_toast)
 
 
@@ -349,7 +349,7 @@ func _make_forge_button(parent: Control, cb: Callable) -> Button:
 	b.custom_minimum_size = Vector2(0, 38)
 	b.clip_text = true
 	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	b.add_theme_font_size_override("font_size", 11)
+	b.add_theme_font_size_override("font_size", 13)
 	b.pressed.connect(cb)
 	parent.add_child(b)
 	return b
@@ -387,7 +387,7 @@ func _refresh_materials_bar() -> void:
 		var col: Color = m["color"]
 		var pill: Label = Label.new()
 		pill.text = " %s: %d " % [String(m["name"]), cnt]
-		pill.add_theme_font_size_override("font_size", 11)
+		pill.add_theme_font_size_override("font_size", 13)
 		pill.add_theme_color_override("font_color", col.lightened(0.25) if cnt > 0 else Color(0.50, 0.54, 0.62))
 		pill.add_theme_stylebox_override("normal", _make_style(col.darkened(0.76) if cnt > 0 else Color(0.08, 0.09, 0.13), col if cnt > 0 else Color(0.22, 0.25, 0.32), 1, 5, 3))
 		mats_row.add_child(pill)
@@ -404,7 +404,7 @@ func _refresh_slots_and_preview() -> void:
 			uname = "#%d %s" % [i + 1, _squad_ref[i].unit_name.split(" ")[0]]
 		b.text = uname
 		b.custom_minimum_size = Vector2(74, 26)
-		b.add_theme_font_size_override("font_size", 10)
+		b.add_theme_font_size_override("font_size", 13)
 		var is_sel: bool = (i == selected_slot)
 		var col: Color = Color(1.0, 0.84, 0.32) if is_sel else Color(0.30, 0.42, 0.60)
 		b.add_theme_stylebox_override("normal", _make_style(col.darkened(0.65) if is_sel else Color(0.09, 0.10, 0.16), col, 2 if is_sel else 1, 6, 3))
@@ -480,7 +480,7 @@ func _refresh_equipped_cards() -> void:
 			card.add_theme_stylebox_override("panel", _make_style(Color(0.06, 0.07, 0.11), Color(0.22, 0.26, 0.36), 1, 7, 6))
 			var elbl: Label = Label.new()
 			elbl.text = "%s — Empty (Equip from Bag →)" % String(labels[eq_slot])
-			elbl.add_theme_font_size_override("font_size", 11)
+			elbl.add_theme_font_size_override("font_size", 13)
 			elbl.add_theme_color_override("font_color", Color(0.50, 0.55, 0.65))
 			vb.add_child(elbl)
 		else:
@@ -498,7 +498,7 @@ func _refresh_equipped_cards() -> void:
 			nlbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			nlbl.clip_text = true
 			nlbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			nlbl.add_theme_font_size_override("font_size", 11)
+			nlbl.add_theme_font_size_override("font_size", 13)
 			nlbl.add_theme_color_override("font_color", rcol.lightened(0.22))
 			top_r.add_child(nlbl)
 
@@ -507,9 +507,9 @@ func _refresh_equipped_cards() -> void:
 			var upg_btn: Button = Button.new()
 			upg_btn.text = "▲ +%d (%sG)" % [upg_lvl + 1, FormatUtil.format_num(upg_cost)]
 			upg_btn.tooltip_text = "Upgrade %s with Gold (+15%% base gear stats per level!)" % String(tpl.get("name", "Gear"))
-			upg_btn.custom_minimum_size = Vector2(88, 22)
+			upg_btn.custom_minimum_size = Vector2(106, 26)
 			upg_btn.disabled = not can_upg
-			upg_btn.add_theme_font_size_override("font_size", 10)
+			upg_btn.add_theme_font_size_override("font_size", 13)
 			if can_upg:
 				upg_btn.add_theme_stylebox_override("normal", _make_style(Color(0.26, 0.20, 0.05), Color(1.0, 0.84, 0.28), 1, 5, 3))
 				upg_btn.add_theme_stylebox_override("hover", _make_style(Color(0.38, 0.29, 0.08), Color(1.0, 0.94, 0.50), 1, 5, 3))
@@ -528,8 +528,8 @@ func _refresh_equipped_cards() -> void:
 
 			var ubtn: Button = Button.new()
 			ubtn.text = "Unequip"
-			ubtn.custom_minimum_size = Vector2(58, 22)
-			ubtn.add_theme_font_size_override("font_size", 10)
+			ubtn.custom_minimum_size = Vector2(74, 26)
+			ubtn.add_theme_font_size_override("font_size", 13)
 			ubtn.pressed.connect(func() -> void:
 				if GameState.unequip_item(selected_slot, eq_slot):
 					AudioManager.play_sfx("ui_click", -10.0, 0.04, 0.05)
@@ -542,7 +542,7 @@ func _refresh_equipped_cards() -> void:
 			var slbl: Label = Label.new()
 			slbl.text = GameState.format_item_stats(item)
 			slbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			slbl.add_theme_font_size_override("font_size", 10)
+			slbl.add_theme_font_size_override("font_size", 13)
 			slbl.add_theme_color_override("font_color", Color(0.86, 0.90, 0.96))
 			vb.add_child(slbl)
 
@@ -556,8 +556,8 @@ func _refresh_equipped_cards() -> void:
 				var gems_arr: Array = item.get("gems", [])
 				for gi in range(g_slots):
 					var gb_btn: Button = Button.new()
-					gb_btn.add_theme_font_size_override("font_size", 10)
-					gb_btn.custom_minimum_size = Vector2(0, 22)
+					gb_btn.add_theme_font_size_override("font_size", 13)
+					gb_btn.custom_minimum_size = Vector2(0, 26)
 					if gi < gems_arr.size():
 						var gdef: Dictionary = GameDatabase.get_gem(String(gems_arr[gi]))
 						var gc: Color = gdef.get("color", Color.CYAN)
@@ -580,8 +580,8 @@ func _refresh_equipped_cards() -> void:
 				if f_slots > 0:
 					var fid: String = String(item.get("flair", ""))
 					var fb_btn: Button = Button.new()
-					fb_btn.add_theme_font_size_override("font_size", 10)
-					fb_btn.custom_minimum_size = Vector2(0, 22)
+					fb_btn.add_theme_font_size_override("font_size", 13)
+					fb_btn.custom_minimum_size = Vector2(0, 26)
 					if not fid.is_empty():
 						var fdef: Dictionary = GameDatabase.get_flair(fid)
 						var fc: Color = fdef.get("color", Color.GOLD)
@@ -663,14 +663,14 @@ func _refresh_bag() -> void:
 			title_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			title_l.clip_text = true
 			title_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			title_l.add_theme_font_size_override("font_size", 11)
+			title_l.add_theme_font_size_override("font_size", 13)
 			title_l.add_theme_color_override("font_color", rcol.lightened(0.20))
 			top_hb.add_child(title_l)
 
 			var eq_btn: Button = Button.new()
 			eq_btn.text = "Equip #%d" % (selected_slot + 1)
-			eq_btn.custom_minimum_size = Vector2(74, 24)
-			eq_btn.add_theme_font_size_override("font_size", 10)
+			eq_btn.custom_minimum_size = Vector2(88, 28)
+			eq_btn.add_theme_font_size_override("font_size", 13)
 			eq_btn.add_theme_stylebox_override("normal", _make_style(Color(0.10, 0.34, 0.18), Color(0.36, 0.96, 0.56), 1, 5, 3))
 			eq_btn.pressed.connect(func() -> void:
 				if GameState.equip_item(selected_slot, item_uid):
@@ -684,8 +684,8 @@ func _refresh_bag() -> void:
 
 			var sal_btn: Button = Button.new()
 			sal_btn.text = "Salvage"
-			sal_btn.custom_minimum_size = Vector2(60, 24)
-			sal_btn.add_theme_font_size_override("font_size", 10)
+			sal_btn.custom_minimum_size = Vector2(76, 28)
+			sal_btn.add_theme_font_size_override("font_size", 13)
 			sal_btn.pressed.connect(func() -> void:
 				var res: Dictionary = GameState.salvage_item(item_uid)
 				if not res.is_empty():
@@ -699,8 +699,8 @@ func _refresh_bag() -> void:
 			var st_l: Label = Label.new()
 			st_l.text = "%s  •  %s" % [GameState.format_item_stats(item), String(tpl.get("flavor", ""))]
 			st_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			st_l.add_theme_font_size_override("font_size", 10)
-			st_l.add_theme_color_override("font_color", Color(0.76, 0.82, 0.90))
+			st_l.add_theme_font_size_override("font_size", 13)
+			st_l.add_theme_color_override("font_color", Color(0.88, 0.92, 0.98))
 			vb.add_child(st_l)
 			bag_list_box.add_child(row_p)
 
@@ -725,7 +725,7 @@ func _refresh_bag() -> void:
 			var gl: Label = Label.new()
 			gl.text = "◆ %s  x%d  —  %s" % [String(gdef["name"]), int(counts[gid]), String(gdef["desc"])]
 			gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			gl.add_theme_font_size_override("font_size", 11)
+			gl.add_theme_font_size_override("font_size", 13)
 			gl.add_theme_color_override("font_color", gc.lightened(0.24))
 			vb.add_child(gl)
 
@@ -739,7 +739,7 @@ func _refresh_bag() -> void:
 					var sb: Button = Button.new()
 					sb.text = "Socket → %s (15G)" % eq_slot.capitalize()
 					sb.disabled = GameState.gold < 15.0
-					sb.add_theme_font_size_override("font_size", 10)
+					sb.add_theme_font_size_override("font_size", 13)
 					sb.pressed.connect(func() -> void:
 						if GameState.socket_gem_into_equipped(selected_slot, eq_slot, String(gid)):
 							preview_widget.trigger_preview_swing()
@@ -752,7 +752,7 @@ func _refresh_bag() -> void:
 			if not any_open:
 				var hl: Label = Label.new()
 				hl.text = "Equip Rare+ gear with an open Gem socket (◇) on Slot %d to socket." % (selected_slot + 1)
-				hl.add_theme_font_size_override("font_size", 10)
+				hl.add_theme_font_size_override("font_size", 13)
 				hl.add_theme_color_override("font_color", Color(0.58, 0.64, 0.74))
 				btn_row.add_child(hl)
 			vb.add_child(btn_row)
@@ -779,7 +779,7 @@ func _refresh_bag() -> void:
 			var fl_lbl: Label = Label.new()
 			fl_lbl.text = "★ %s  x%d  —  %s" % [String(fdef["name"]), int(fcounts[fid]), String(fdef["desc"])]
 			fl_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			fl_lbl.add_theme_font_size_override("font_size", 11)
+			fl_lbl.add_theme_font_size_override("font_size", 13)
 			fl_lbl.add_theme_color_override("font_color", fc.lightened(0.24))
 			vb.add_child(fl_lbl)
 
@@ -793,7 +793,7 @@ func _refresh_bag() -> void:
 					var sb: Button = Button.new()
 					sb.text = "Apply → %s (20G)" % eq_slot.capitalize()
 					sb.disabled = GameState.gold < 20.0
-					sb.add_theme_font_size_override("font_size", 10)
+					sb.add_theme_font_size_override("font_size", 13)
 					sb.pressed.connect(func() -> void:
 						if GameState.socket_flair_into_equipped(selected_slot, eq_slot, String(fid)):
 							preview_widget.trigger_preview_swing()
@@ -806,7 +806,7 @@ func _refresh_bag() -> void:
 			if not any_f_open:
 				var hl: Label = Label.new()
 				hl.text = "Equip gear with a Flair socket (☆) on Slot %d to apply cosmetics." % (selected_slot + 1)
-				hl.add_theme_font_size_override("font_size", 10)
+				hl.add_theme_font_size_override("font_size", 13)
 				hl.add_theme_color_override("font_color", Color(0.58, 0.64, 0.74))
 				btn_row.add_child(hl)
 			vb.add_child(btn_row)
@@ -818,7 +818,7 @@ func _add_empty_bag_msg(txt: String) -> void:
 	l.text = txt
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", 12)
+	l.add_theme_font_size_override("font_size", 14)
 	l.add_theme_color_override("font_color", Color(0.58, 0.64, 0.74))
 	bag_list_box.add_child(l)
 

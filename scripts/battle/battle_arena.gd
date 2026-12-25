@@ -2185,12 +2185,13 @@ func _draw_env_badge() -> void:
 	var ev: Dictionary = ENV_VARIANTS[clampi(current_env, 0, ENV_VARIANTS.size() - 1)]
 	var era_short: String = String(GameDatabase.get_era(current_era)["short_name"])
 	var txt: String = "%s • %s" % [era_short.to_upper(), String(ev["name"]).to_upper()]
-	var font: Font = ThemeDB.fallback_font
-	var bw: float = 205.0
-	draw_rect(Rect2(12.0, 12.0, bw, 22.0), Color(0.04, 0.05, 0.09, 0.72))
+	var font: Font = get_theme_default_font()
+	var bw: float = 260.0
+	draw_rect(Rect2(12.0, 12.0, bw, 26.0), Color(0.04, 0.05, 0.09, 0.84))
 	var accent: Color = ev["unit_light"]
-	draw_rect(Rect2(12.0, 12.0, bw, 22.0), Color(accent.r, accent.g, accent.b, 0.48), false, 1.2)
-	draw_string(font, Vector2(20.0, 27.0), txt, HORIZONTAL_ALIGNMENT_LEFT, bw - 14.0, 10, Color(accent.r, accent.g, accent.b, 0.92))
+	draw_rect(Rect2(12.0, 12.0, bw, 26.0), Color(accent.r, accent.g, accent.b, 0.60), false, 1.4)
+	draw_string(font, Vector2(21.0, 30.0), txt, HORIZONTAL_ALIGNMENT_LEFT, bw - 16.0, 13, Color(0.0, 0.0, 0.0, 0.9))
+	draw_string(font, Vector2(20.0, 29.0), txt, HORIZONTAL_ALIGNMENT_LEFT, bw - 16.0, 13, accent.lightened(0.18))
 
 
 func _draw_ambient_motes(w: float, h: float) -> void:
@@ -2517,18 +2518,18 @@ func _draw_unit(u: CombatUnit, base_offset: Vector2 = Vector2.ZERO) -> void:
 
 		# Crisp mocking speech bubble over laughing victorious enemies after a wipe!
 		if u.laugh_timer > 0.0 and not u.laugh_text.is_empty():
-			var font_l: Font = ThemeDB.fallback_font
-			var bw_l: float = maxf(84.0, float(u.laugh_text.length()) * 7.8 + 18.0)
+			var font_l: Font = get_theme_default_font()
+			var bw_l: float = maxf(108.0, float(u.laugh_text.length()) * 9.0 + 22.0)
 			var bx_l: float = foot_pos.x - bw_l * 0.5
-			var by_l: float = foot_pos.y - base_sprite_h + hover_y + laugh_hop - 38.0
-			draw_rect(Rect2(bx_l, by_l, bw_l, 22.0), Color(0.98, 0.96, 0.90, 0.95))
-			draw_rect(Rect2(bx_l, by_l, bw_l, 22.0), Color(0.10, 0.08, 0.12, 0.95), false, 2.0)
+			var by_l: float = foot_pos.y - base_sprite_h + hover_y + laugh_hop - 42.0
+			draw_rect(Rect2(bx_l, by_l, bw_l, 26.0), Color(0.98, 0.96, 0.90, 0.97))
+			draw_rect(Rect2(bx_l, by_l, bw_l, 26.0), Color(0.10, 0.08, 0.12, 0.96), false, 2.0)
 			draw_colored_polygon(PackedVector2Array([
-				Vector2(foot_pos.x - 5.0, by_l + 22.0),
-				Vector2(foot_pos.x + 5.0, by_l + 22.0),
-				Vector2(foot_pos.x, by_l + 29.0),
-			]), Color(0.98, 0.96, 0.90, 0.95))
-			draw_string(font_l, Vector2(bx_l, by_l + 15.0), u.laugh_text, HORIZONTAL_ALIGNMENT_CENTER, bw_l, 11, Color(0.12, 0.06, 0.06))
+				Vector2(foot_pos.x - 5.0, by_l + 26.0),
+				Vector2(foot_pos.x + 5.0, by_l + 26.0),
+				Vector2(foot_pos.x, by_l + 33.0),
+			]), Color(0.98, 0.96, 0.90, 0.97))
+			draw_string(font_l, Vector2(bx_l, by_l + 18.0), u.laugh_text, HORIZONTAL_ALIGNMENT_CENTER, bw_l, 13, Color(0.10, 0.05, 0.05))
 
 		# Dedicated Mage Spellcasting VFX (converging mana wisps, growing spell orb, directional casting ring!)
 		if is_caster:
@@ -2672,32 +2673,33 @@ func _draw_projectiles_and_vfx() -> void:
 		draw_circle(pt["pos"], float(pt["size"]) * alpha, Color(col.r, col.g, col.b, alpha))
 
 	# Floating Damage / Heal Numbers
-	var font: Font = ThemeDB.fallback_font
+	var font: Font = get_theme_default_font()
 	for ft in floating_texts:
 		var alpha: float = clampf(float(ft["life"]) / float(ft["max_life"]), 0.0, 1.0)
 		var col: Color = ft["color"]
-		var fsize: int = 18 if bool(ft["big"]) else 14
-		var ft_pos: Vector2 = Vector2(ft["pos"]) - Vector2(60.0, 0.0)
-		draw_string(font, ft_pos + Vector2(1.5, 1.5), String(ft["text"]), HORIZONTAL_ALIGNMENT_CENTER, 120.0, fsize, Color(0, 0, 0, alpha * 0.90))
-		draw_string(font, ft_pos, String(ft["text"]), HORIZONTAL_ALIGNMENT_CENTER, 120.0, fsize, Color(col.r, col.g, col.b, alpha))
+		var fsize: int = 21 if bool(ft["big"]) else 16
+		var ft_pos: Vector2 = Vector2(ft["pos"]) - Vector2(80.0, 0.0)
+		draw_string(font, ft_pos + Vector2(1.8, 1.8), String(ft["text"]), HORIZONTAL_ALIGNMENT_CENTER, 160.0, fsize, Color(0, 0, 0, alpha * 0.95))
+		draw_string(font, ft_pos, String(ft["text"]), HORIZONTAL_ALIGNMENT_CENTER, 160.0, fsize, Color(col.r, col.g, col.b, alpha))
 
 
 func _draw_onslaught_hud(w: float) -> void:
 	if not battle_active or wave_total_enemies <= 0:
 		return
-	var bw: float = 236.0
+	var bw: float = 296.0
 	var bx: float = w - bw - 12.0
 	var by: float = 12.0
 	var rem_total: int = maxi(0, wave_total_enemies - wave_enemies_slain)
 	var ratio: float = clampf(float(wave_enemies_slain) / float(maxi(1, wave_total_enemies)), 0.0, 1.0)
-	draw_rect(Rect2(bx, by, bw, 24), Color(0.05, 0.04, 0.08, 0.86))
-	draw_rect(Rect2(bx + 2, by + 2, (bw - 4.0) * ratio, 20), Color(0.76, 0.22, 0.26, 0.78))
+	draw_rect(Rect2(bx, by, bw, 28), Color(0.05, 0.04, 0.08, 0.90))
+	draw_rect(Rect2(bx + 2, by + 2, (bw - 4.0) * ratio, 24), Color(0.76, 0.22, 0.26, 0.80))
 	var border_col: Color = Color(0.98, 0.42, 0.34) if not reinforcement_queue.is_empty() else Color(0.45, 0.84, 1.0)
-	draw_rect(Rect2(bx, by, bw, 24), border_col, false, 1.5)
-	var font: Font = ThemeDB.fallback_font
+	draw_rect(Rect2(bx, by, bw, 28), border_col, false, 1.6)
+	var font: Font = get_theme_default_font()
 	var reinf_tag: String = ("  • +%d SURGING" % reinforcement_queue.size()) if not reinforcement_queue.is_empty() else "  • FINAL LINE"
 	var txt: String = "ONSLAUGHT: %d LEFT%s" % [rem_total, reinf_tag]
-	draw_string(font, Vector2(bx + 8.0, by + 16.0), txt, HORIZONTAL_ALIGNMENT_LEFT, bw - 14.0, 11, Color(1.0, 0.96, 0.92))
+	draw_string(font, Vector2(bx + 11.0, by + 20.0), txt, HORIZONTAL_ALIGNMENT_LEFT, bw - 16.0, 13, Color(0.0, 0.0, 0.0, 0.90))
+	draw_string(font, Vector2(bx + 10.0, by + 19.0), txt, HORIZONTAL_ALIGNMENT_LEFT, bw - 16.0, 13, Color(1.0, 0.98, 0.94))
 
 
 func _draw_boss_bar(w: float) -> void:
@@ -2708,41 +2710,42 @@ func _draw_boss_bar(w: float) -> void:
 			break
 	if boss == null:
 		return
-	var bw: float = minf(460.0, w * 0.52)
+	var bw: float = minf(520.0, w * 0.56)
 	var bx: float = (w - bw) * 0.5
-	var by: float = 14.0
+	var by: float = 12.0
 	var ratio: float = clampf(boss.hp / maxf(boss.max_hp, 1.0), 0.0, 1.0)
 	var trail: float = clampf(float(hp_trails.get(boss.uid, ratio)), ratio, 1.0)
-	draw_rect(Rect2(bx - 3, by - 3, bw + 6, 28), Color(0.05, 0.04, 0.08, 0.92))
+	draw_rect(Rect2(bx - 3, by - 3, bw + 6, 32), Color(0.05, 0.04, 0.08, 0.94))
 	if trail > ratio:
-		draw_rect(Rect2(bx, by, bw * trail, 22), Color(1.0, 0.92, 0.80, 0.85))
-	draw_rect(Rect2(bx, by, bw * ratio, 22), Color(0.90, 0.20, 0.28))
-	draw_rect(Rect2(bx - 3, by - 3, bw + 6, 28), GameDatabase.get_era(current_era)["accent"], false, 2.0)
-	var font: Font = ThemeDB.fallback_font
+		draw_rect(Rect2(bx, by, bw * trail, 26), Color(1.0, 0.92, 0.80, 0.85))
+	draw_rect(Rect2(bx, by, bw * ratio, 26), Color(0.90, 0.20, 0.28))
+	draw_rect(Rect2(bx - 3, by - 3, bw + 6, 32), GameDatabase.get_era(current_era)["accent"], false, 2.0)
+	var font: Font = get_theme_default_font()
 	var label: String = "EPOCH BOSS: %s  (%s / %s)" % [boss.unit_name, FormatUtil.format_num(boss.hp), FormatUtil.format_num(boss.max_hp)]
-	draw_string(font, Vector2(bx + 12.0, by + 16.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.97, 0.92))
+	draw_string(font, Vector2(bx + 13.0, by + 20.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.0, 0.0, 0.0, 0.92))
+	draw_string(font, Vector2(bx + 12.0, by + 19.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1.0, 0.98, 0.94))
 
 
 func _draw_era_banner(w: float, h: float) -> void:
 	if era_banner_timer <= 0.0:
 		return
 	var alpha: float = clampf(era_banner_timer / 0.65, 0.0, 1.0)
-	var font: Font = ThemeDB.fallback_font
-	var box_h: float = 78.0
-	var by: float = h * 0.20
-	draw_rect(Rect2(0, by, w, box_h), Color(0.03, 0.05, 0.10, 0.84 * alpha))
+	var font: Font = get_theme_default_font()
+	var box_h: float = 84.0
+	var by: float = h * 0.18
+	draw_rect(Rect2(0, by, w, box_h), Color(0.03, 0.05, 0.10, 0.88 * alpha))
 	var accent: Color = GameDatabase.get_era(current_era)["accent"]
 	draw_line(Vector2(0, by), Vector2(w, by), Color(accent.r, accent.g, accent.b, alpha), 3.0)
 	draw_line(Vector2(0, by + box_h), Vector2(w, by + box_h), Color(accent.r, accent.g, accent.b, alpha), 3.0)
-	draw_string(font, Vector2(0, by + 35.0), era_banner_title, HORIZONTAL_ALIGNMENT_CENTER, w, 25, Color(1.0, 0.97, 0.90, alpha))
-	draw_string(font, Vector2(0, by + 60.0), era_banner_subtitle, HORIZONTAL_ALIGNMENT_CENTER, w, 14, Color(accent.r, accent.g, accent.b, alpha))
+	draw_string(font, Vector2(0, by + 39.0), era_banner_title, HORIZONTAL_ALIGNMENT_CENTER, w, 27, Color(1.0, 0.98, 0.92, alpha))
+	draw_string(font, Vector2(0, by + 66.0), era_banner_subtitle, HORIZONTAL_ALIGNMENT_CENTER, w, 16, Color(accent.r, accent.g, accent.b, alpha))
 
 
 func _draw_hover_tooltip(w: float, h: float) -> void:
 	if hovered_unit == null or not hovered_unit.alive:
 		return
 	var u: CombatUnit = hovered_unit
-	var font: Font = ThemeDB.fallback_font
+	var font: Font = get_theme_default_font()
 	var lines: Array[String] = []
 	var header: String = ("BOSS: " + u.unit_name) if u.is_boss else u.get_display_title()
 	var era_short: String = String(GameDatabase.get_era(u.era)["short_name"])
@@ -2768,17 +2771,18 @@ func _draw_hover_tooltip(w: float, h: float) -> void:
 	elif not u.desc.is_empty():
 		lines.append(u.desc)
 
-	var box_w: float = 360.0
-	var box_h: float = 34.0 + float(lines.size()) * 17.0
+	var box_w: float = 440.0
+	var line_h: float = 21.0
+	var box_h: float = 40.0 + float(lines.size()) * line_h
 	var bx: float = clampf(u.pos.x + 28.0, 10.0, w - box_w - 10.0)
-	if u.pos.x > w * 0.62:
+	if u.pos.x > w * 0.58:
 		bx = clampf(u.pos.x - box_w - 28.0, 10.0, w - box_w - 10.0)
 	var by: float = clampf(u.pos.y - box_h - 32.0, 10.0, h - box_h - 10.0)
 
-	var border_col: Color = Color(1.0, 0.86, 0.30) if u == selected_unit else (Color(0.32, 0.88, 1.0) if u.team == 0 else Color(0.96, 0.32, 0.38))
-	draw_rect(Rect2(bx, by, box_w, box_h), Color(0.05, 0.07, 0.12, 0.94))
-	draw_rect(Rect2(bx, by, box_w, box_h), border_col, false, 2.0)
-	draw_string(font, Vector2(bx + 10.0, by + 20.0), header, HORIZONTAL_ALIGNMENT_LEFT, box_w - 20.0, 14, border_col.lightened(0.2))
+	var border_col: Color = Color(1.0, 0.88, 0.34) if u == selected_unit else (Color(0.36, 0.90, 1.0) if u.team == 0 else Color(1.0, 0.36, 0.42))
+	draw_rect(Rect2(bx, by, box_w, box_h), Color(0.04, 0.06, 0.11, 0.96))
+	draw_rect(Rect2(bx, by, box_w, box_h), border_col, false, 2.2)
+	draw_string(font, Vector2(bx + 12.0, by + 24.0), header, HORIZONTAL_ALIGNMENT_LEFT, box_w - 24.0, 17, border_col.lightened(0.24))
 	for i in range(lines.size()):
-		var l_col: Color = Color(0.96, 0.90, 0.56) if i == lines.size() - 1 and u.team == 0 else Color(0.86, 0.90, 0.96)
-		draw_string(font, Vector2(bx + 10.0, by + 39.0 + float(i) * 17.0), lines[i], HORIZONTAL_ALIGNMENT_LEFT, box_w - 20.0, 11, l_col)
+		var l_col: Color = Color(1.0, 0.93, 0.58) if i == lines.size() - 1 and u.team == 0 else Color(0.93, 0.96, 1.0)
+		draw_string(font, Vector2(bx + 12.0, by + 46.0 + float(i) * line_h), lines[i], HORIZONTAL_ALIGNMENT_LEFT, box_w - 24.0, 14, l_col)
