@@ -53,7 +53,7 @@ const ENV_VARIANTS: Array[Dictionary] = [
 		"tint": Color(1.06, 0.98, 0.90),
 		"unit_light": Color(1.0, 0.88, 0.72),
 		"flip": false,
-		"zoom": 1.03,
+		"zoom": 1.02,
 		"pan": Vector2(0.0, 0.0),
 		"sky_wash": Color(1.0, 0.72, 0.34, 0.10),
 	},
@@ -62,8 +62,8 @@ const ENV_VARIANTS: Array[Dictionary] = [
 		"tint": Color(1.02, 1.04, 1.04),
 		"unit_light": Color(0.95, 0.98, 1.0),
 		"flip": true,
-		"zoom": 1.12,
-		"pan": Vector2(0.04, -0.04),
+		"zoom": 1.04,
+		"pan": Vector2(0.04, 0.0),
 		"sky_wash": Color(0.70, 0.88, 1.0, 0.07),
 	},
 	{
@@ -71,8 +71,8 @@ const ENV_VARIANTS: Array[Dictionary] = [
 		"tint": Color(1.08, 0.76, 0.60),
 		"unit_light": Color(1.0, 0.66, 0.42),
 		"flip": false,
-		"zoom": 1.08,
-		"pan": Vector2(-0.04, -0.02),
+		"zoom": 1.03,
+		"pan": Vector2(-0.04, 0.0),
 		"sky_wash": Color(0.96, 0.34, 0.16, 0.16),
 	},
 	{
@@ -80,8 +80,8 @@ const ENV_VARIANTS: Array[Dictionary] = [
 		"tint": Color(0.56, 0.66, 0.90),
 		"unit_light": Color(0.68, 0.82, 1.0),
 		"flip": true,
-		"zoom": 1.06,
-		"pan": Vector2(0.02, -0.03),
+		"zoom": 1.03,
+		"pan": Vector2(0.02, 0.0),
 		"sky_wash": Color(0.06, 0.10, 0.24, 0.32),
 	},
 	{
@@ -89,8 +89,8 @@ const ENV_VARIANTS: Array[Dictionary] = [
 		"tint": Color(0.62, 0.70, 0.80),
 		"unit_light": Color(0.76, 0.86, 0.98),
 		"flip": true,
-		"zoom": 1.10,
-		"pan": Vector2(-0.03, -0.04),
+		"zoom": 1.04,
+		"pan": Vector2(-0.03, 0.0),
 		"sky_wash": Color(0.08, 0.12, 0.20, 0.28),
 	},
 	{
@@ -98,8 +98,8 @@ const ENV_VARIANTS: Array[Dictionary] = [
 		"tint": Color(0.88, 0.54, 0.56),
 		"unit_light": Color(1.0, 0.56, 0.48),
 		"flip": false,
-		"zoom": 1.11,
-		"pan": Vector2(0.0, -0.03),
+		"zoom": 1.05,
+		"pan": Vector2(0.0, 0.0),
 		"sky_wash": Color(0.42, 0.05, 0.08, 0.28),
 	},
 ]
@@ -231,8 +231,9 @@ func _get_bounds() -> Vector2:
 
 
 func _get_ground_band(area_h: float) -> Vector2:
-	var top_y: float = maxf(68.0, area_h * 0.54)
-	var bot_y: float = maxf(top_y + 36.0, minf(area_h * 0.85, area_h - 34.0))
+	# Align unit feet (foot_pos.y = pos.y + 16) squarely onto the painted walkable floor (70%..93% of arena height)
+	var top_y: float = maxf(76.0, area_h * 0.70 - 16.0)
+	var bot_y: float = maxf(top_y + 34.0, minf(area_h * 0.93 - 16.0, area_h - 22.0))
 	return Vector2(top_y, bot_y)
 
 
@@ -243,10 +244,14 @@ func _on_arena_resized() -> void:
 	for u in player_units:
 		u.pos.x = clampf(u.pos.x, 38.0, half_x)
 		u.pos.y = clampf(u.pos.y, band.x, band.y)
+		if u.home_pos == Vector2.ZERO:
+			u.home_pos = u.pos
 		u.home_pos.x = clampf(u.home_pos.x, 38.0, half_x)
+		u.home_pos.y = clampf(u.home_pos.y, band.x, band.y)
 	for e in enemy_units:
-		e.pos.x = clampf(e.pos.x, 38.0, b.x - 38.0)
+		e.pos.x = clampf(e.pos.x, 38.0, b.x + 120.0)
 		e.pos.y = clampf(e.pos.y, band.x, band.y)
+		e.home_pos.y = clampf(e.home_pos.y, band.x, band.y)
 	queue_redraw()
 
 
@@ -376,7 +381,7 @@ func _init_ambient_motes() -> void:
 	for _g in range(22):
 		ground_props.append({
 			"x": randf() * 1400.0,
-			"ny": randf_range(0.58, 0.94),
+			"ny": randf_range(0.70, 0.95),
 			"w": randf_range(10.0, 28.0),
 			"h": randf_range(4.0, 11.0),
 			"kind": randi() % 3,
@@ -500,12 +505,14 @@ func _place_column(units: Array[CombatUnit], col_x: float, top_y: float, bot_y: 
 		return
 	for i in range(count):
 		var t: float = 0.5 if count == 1 else float(i) / float(count - 1)
-		var y: float = lerpf(top_y + 18.0, bot_y - 12.0, t)
+		var y: float = lerpf(top_y + 4.0, bot_y - 4.0, t)
 		var x_jitter: float = (i % 2) * 14.0 - 7.0
 		var target_pt: Vector2 = Vector2(col_x + x_jitter, y)
 		units[i].home_pos = target_pt
 		if snap_pos or units[i].pos == Vector2.ZERO:
 			units[i].pos = target_pt
+		else:
+			units[i].pos.y = clampf(units[i].pos.y, top_y, bot_y)
 
 
 func _spawn_enemies(wave: int, era_idx: int, area_w: float, ground_top: float, ground_bot: float) -> void:
@@ -539,7 +546,7 @@ func _spawn_enemies(wave: int, era_idx: int, area_w: float, ground_top: float, g
 		for i in range(initial_vanguard):
 			var def: Dictionary = pool[i % pool.size()]
 			var minion: CombatUnit = CombatUnit.create_from_def(def, 1, hp_scale * 0.72, atk_scale * 0.74)
-			var y: float = lerpf(ground_top + 18.0, ground_bot - 16.0, 0.30 if i == 0 else 0.72)
+			var y: float = lerpf(ground_top + 6.0, ground_bot - 6.0, 0.30 if i == 0 else 0.72)
 			minion.pos = Vector2(area_w + 18.0 + float(i) * 28.0, y)
 			minion.home_pos = minion.pos
 			minion.attack_timer = randf_range(0.3, 0.7)
@@ -582,7 +589,7 @@ func _spawn_enemies(wave: int, era_idx: int, area_w: float, ground_top: float, g
 			var def: Dictionary = pool[randi() % pool.size()]
 			var enemy: CombatUnit = CombatUnit.create_from_def(def, 1, hp_scale, atk_scale)
 			var t: float = 0.5 if vanguard_count == 1 else float(i) / float(vanguard_count - 1)
-			var y: float = lerpf(ground_top + 16.0, ground_bot - 14.0, t)
+			var y: float = lerpf(ground_top + 6.0, ground_bot - 4.0, t)
 			# First pack marches in from the right edge (closer on Wave 1 so action starts right away!)
 			var start_x: float = (area_w * 0.84 if wave == 1 else area_w + 18.0) + float(i) * 26.0
 			enemy.pos = Vector2(start_x, y)
@@ -624,7 +631,7 @@ func _spawn_reinforcement_surge(batch_size: int) -> void:
 			shake_intensity = maxf(shake_intensity, 9.5)
 			AudioManager.play_sfx("era_up", -7.5, 0.2, 0.0)
 			_spawn_floating_text(Vector2(bounds.x * 0.62, band.x - 16.0), "EPOCH BOSS: " + enemy.unit_name.to_upper() + "!", Color(1.0, 0.34, 0.30), true)
-		var sy: float = lerpf(band.x + 16.0, band.y - 14.0, 0.50) if is_b else randf_range(band.x + 14.0, band.y - 12.0)
+		var sy: float = lerpf(band.x + 6.0, band.y - 4.0, 0.50) if is_b else randf_range(band.x + 6.0, band.y - 4.0)
 		enemy.pos = Vector2(bounds.x + 24.0 + float(k) * 28.0, sy)
 		enemy.home_pos = enemy.pos
 		enemy.attack_timer = randf_range(0.25, 0.65)
@@ -778,12 +785,16 @@ func deploy_mid_wave_unit(u: CombatUnit) -> void:
 	if not player_units.has(u):
 		player_units.append(u)
 	_recompute_traits()
-	var area_w: float = maxf(size.x, 900.0)
-	var area_h: float = maxf(size.y, 260.0)
-	var ground_top: float = area_h * 0.44
-	var ground_bot: float = maxf(ground_top + 48.0, area_h - 46.0)
-	var col_x: float = area_w * (0.31 if (u.role == "front" or u.role == "rogue") else (0.21 if u.role == "mid" else 0.12))
-	u.pos = Vector2(clampf(col_x + randf_range(-16.0, 16.0), 42.0, area_w * 0.46), randf_range(ground_top + 10.0, ground_bot - 10.0))
+	var bounds: Vector2 = _get_bounds()
+	var area_w: float = bounds.x
+	var band: Vector2 = _get_ground_band(bounds.y)
+	var col_x: float = area_w * (0.30 if (u.role == "front" or u.role == "rogue") else (0.21 if u.role == "mid" else 0.12))
+	var spawn_pt: Vector2 = Vector2(
+		clampf(col_x + randf_range(-14.0, 14.0), 42.0, area_w * 0.46),
+		randf_range(band.x + 4.0, band.y - 4.0)
+	)
+	u.pos = spawn_pt
+	u.home_pos = spawn_pt
 	var atk_mult: float = _get_total_player_atk_mult()
 	var hp_mult: float = _get_total_player_hp_mult()
 	var spd_mult: float = _get_total_player_spd_mult()
@@ -1151,13 +1162,22 @@ func _process(delta: float) -> void:
 
 	if _pending_next_wave:
 		wave_delay_timer -= visual_dt
+		var nb: Vector2 = _get_bounds()
+		var nband: Vector2 = _get_ground_band(nb.y)
+		var nhalf_x: float = nb.x * 0.48
 		# Surviving warband continually marches forward in formation while the world scrolls onward!
 		for u in player_units:
 			if u.alive:
 				u.is_moving = true
 				u.move_cycle += visual_dt * 12.0
 				u.anim_phase += visual_dt * 6.0
+				if u.home_pos.x < 20.0 or u.home_pos.y < nband.x - 20.0:
+					u.home_pos = Vector2(clampf(u.pos.x, 38.0, nhalf_x), clampf(u.pos.y, nband.x, nband.y))
+				u.home_pos.x = clampf(u.home_pos.x, 38.0, nhalf_x)
+				u.home_pos.y = clampf(u.home_pos.y, nband.x, nband.y)
 				u.pos = u.pos.lerp(u.home_pos, minf(1.0, visual_dt * 3.2))
+				u.pos.x = clampf(u.pos.x, 38.0, nhalf_x)
+				u.pos.y = clampf(u.pos.y, nband.x, nband.y)
 				u.attack_anim = maxf(0.0, u.attack_anim - visual_dt * 5.0)
 				u.hit_flash = maxf(0.0, u.hit_flash - visual_dt * 5.5)
 				u.dust_timer -= visual_dt
@@ -1315,28 +1335,36 @@ func _update_team(allies: Array[CombatUnit], foes: Array[CombatUnit], dt: float)
 			continue
 
 		var target: CombatUnit = _find_nearest_alive(u, foes)
+		var bounds: Vector2 = _get_bounds()
+		var band: Vector2 = _get_ground_band(bounds.y)
+		var half_x: float = bounds.x * 0.48
 		if target == null:
 			if u.team == 0:
 				# Warband keeps marching smoothly in formation while next enemy pack approaches!
 				u.is_moving = true
 				u.move_cycle += dt * 11.5
+				if u.home_pos.x < 20.0 or u.home_pos.y < band.x - 20.0:
+					u.home_pos = Vector2(clampf(u.pos.x, 38.0, half_x), clampf(u.pos.y, band.x, band.y))
+				u.home_pos.x = clampf(u.home_pos.x, 38.0, half_x)
+				u.home_pos.y = clampf(u.home_pos.y, band.x, band.y)
 				u.pos = u.pos.lerp(u.home_pos, minf(1.0, dt * 3.0))
+				u.pos.x = clampf(u.pos.x, 38.0, half_x)
+				u.pos.y = clampf(u.pos.y, band.x, band.y)
 				u.dust_timer -= dt
 				if u.dust_timer <= 0.0:
 					u.dust_timer = randf_range(0.18, 0.30)
 					_spawn_footstep_dust(u.pos + Vector2(-10.0, 16.0), false)
 			else:
 				u.is_moving = false
+				u.pos.y = clampf(u.pos.y, band.x, band.y)
 			continue
 
 		var dist: float = u.pos.distance_to(target.pos)
-		var bounds: Vector2 = _get_bounds()
-		var band: Vector2 = _get_ground_band(bounds.y)
-		var half_x: float = bounds.x * 0.48
 		if dist > u.attack_range:
 			u.is_moving = true
 			u.move_cycle += dt * (8.2 if u.is_boss else 11.5)
-			var dir: Vector2 = (target.pos - u.pos).normalized()
+			var delta_v: Vector2 = target.pos - u.pos
+			var dir: Vector2 = delta_v.normalized() if delta_v.length_squared() > 0.001 else Vector2(1.0 if u.team == 0 else -1.0, 0.0)
 			if u.team == 0:
 				# Friendly pieces NEVER cross the halfway mark of the screen!
 				if u.pos.x < half_x - 2.0 or dir.x < 0.0:
@@ -1347,7 +1375,7 @@ func _update_team(allies: Array[CombatUnit], foes: Array[CombatUnit], dt: float)
 			else:
 				# Enemies stride briskly in from the right edge of the scrolling world!
 				u.pos += dir * (u.move_speed * 1.18) * dt
-				u.pos.x = clampf(u.pos.x, 38.0, bounds.x + 80.0)
+				u.pos.x = clampf(u.pos.x, 38.0, bounds.x + 120.0)
 			u.pos.y = clampf(u.pos.y, band.x, band.y)
 			u.dust_timer -= dt
 			if u.dust_timer <= 0.0:
@@ -1358,7 +1386,10 @@ func _update_team(allies: Array[CombatUnit], foes: Array[CombatUnit], dt: float)
 			if u.team == 0:
 				u.is_moving = true
 				u.move_cycle += dt * 6.5
+				if u.home_pos.x < 20.0 or u.home_pos.y < band.x - 20.0:
+					u.home_pos = Vector2(clampf(u.pos.x, 38.0, half_x), clampf(u.pos.y, band.x, band.y))
 				u.pos.x = clampf(lerpf(u.pos.x, clampf(u.home_pos.x, 38.0, half_x), minf(1.0, dt * 0.45)), 38.0, half_x)
+				u.pos.y = clampf(u.pos.y, band.x, band.y)
 			else:
 				# While our warband marches forward at the halfway line, distant ranged foes are smoothly carried closer into clash range!
 				if u.pos.x > half_x + 48.0:
@@ -1367,6 +1398,7 @@ func _update_team(allies: Array[CombatUnit], foes: Array[CombatUnit], dt: float)
 					u.move_cycle += dt * 7.5
 				else:
 					u.is_moving = false
+				u.pos.y = clampf(u.pos.y, band.x, band.y)
 			var speed_factor: float = u.atk_speed
 			if u.team == 0:
 				if warcry_timer > 0.0:
@@ -1963,12 +1995,13 @@ func _draw_cover_texture(tex: Texture2D, w: float, h: float, alpha: float, env_i
 	if ts.x <= 0.0 or ts.y <= 0.0:
 		return
 	var ev: Dictionary = ENV_VARIANTS[clampi(env_idx, 0, ENV_VARIANTS.size() - 1)]
-	var zoom: float = float(ev["zoom"]) + sin(elapsed_time * 0.22) * 0.012
+	var zoom: float = float(ev["zoom"]) + sin(elapsed_time * 0.20) * 0.006
 	var pan: Vector2 = Vector2(ev["pan"])
-	var scale_f: float = maxf(w / ts.x, h / ts.y) * zoom
-	var draw_w: float = maxf(w, ts.x * scale_f)
-	var draw_h: float = ts.y * scale_f
-	var oy: float = (h - draw_h) * 0.5 + pan.y * h
+	# Anchor vertically to arena height so BOTH the full sky/landmarks AND the entire walkable floor (67%..96%) stay aligned!
+	var draw_h: float = h * 1.06 * zoom
+	var natural_w: float = ts.x * (draw_h / ts.y)
+	var draw_w: float = clampf(maxf(natural_w, w * 0.72), natural_w, natural_w * 1.18)
+	var oy: float = (h - draw_h) * 0.65
 	var tint: Color = ev["tint"]
 	var mod: Color = Color(tint.r, tint.g, tint.b, alpha)
 
@@ -1979,7 +2012,7 @@ func _draw_cover_texture(tex: Texture2D, w: float, h: float, alpha: float, env_i
 	var first_tile: int = int(floorf(sx / draw_w))
 	var start_x: float = -(sx - float(first_tile) * draw_w)
 
-	for ti in range(3):
+	for ti in range(5):
 		var tx: float = start_x + float(ti) * draw_w
 		if tx > w + 2.0:
 			break
@@ -2047,8 +2080,8 @@ func _draw_era_backdrop(w: float, h: float, base_offset: Vector2 = Vector2.ZERO)
 			draw_rect(Rect2(0.0, 0.0, w, h), Color(0.84, 0.92, 1.0, lightning_flash * 0.28))
 
 		# Subtle atmospheric depth gradient blending horizon and grounding the battle plane
-		draw_rect(Rect2(0.0, h * 0.48, w, h * 0.10), Color(0.05, 0.05, 0.08, 0.14))
-		draw_rect(Rect2(0.0, h * 0.56, w, h * 0.44), Color(0.02, 0.03, 0.06, 0.22))
+		draw_rect(Rect2(0.0, h * 0.58, w, h * 0.10), Color(0.05, 0.05, 0.08, 0.12))
+		draw_rect(Rect2(0.0, h * 0.67, w, h * 0.33), Color(0.02, 0.03, 0.06, 0.20))
 		_draw_ground_parallax(w, h)
 	else:
 		# Clean gradient fallback if texture hasn't loaded
@@ -2168,25 +2201,25 @@ func _draw_unit(u: CombatUnit, base_offset: Vector2 = Vector2.ZERO) -> void:
 	var is_alpha: bool = (not u.is_boss and u.unit_name.begins_with("Alpha "))
 	var hover_y: float = (sin(elapsed_time * 3.4 + float(u.uid)) * 7.5 - 12.0) if is_floating else 0.0
 
-	# Lively locomotion hop + anticipation wind-up + elastic strike snap!
+	# Grounded locomotion stride + anticipation wind-up + weighty strike snap (feet stay planted!)
 	var step_hop: float = 0.0
 	var stride_sway: float = 0.0
 	var stride_squash: float = 0.0
 	if u.is_moving and not is_floating:
 		var s_abs: float = absf(sin(u.move_cycle))
-		step_hop = -s_abs * (5.5 if u.is_boss else 8.5)
-		stride_sway = cos(u.move_cycle) * (0.055 if u.is_boss else 0.095)
-		stride_squash = (s_abs - 0.5) * 0.085
+		step_hop = -s_abs * (1.2 if u.is_boss else 2.0)
+		stride_sway = cos(u.move_cycle) * (0.030 if u.is_boss else 0.048)
+		stride_squash = (s_abs - 0.5) * 0.045
 
 	# Pre-attack windup anticipation when close to swinging/firing
 	var windup: float = 0.0
 	if not u.is_moving and battle_active and u.attack_timer > 0.0 and u.attack_timer < 0.22 and u.attack_anim <= 0.05:
 		windup = clampf((0.22 - u.attack_timer) / 0.22, 0.0, 1.0)
 
-	# Elastic strike lunge curve (fast punch forward, smooth settle back)
-	var strike_snap: float = pow(sin(u.attack_anim * PI), 0.65) if u.attack_anim > 0.0 else 0.0
-	var lunge: float = (strike_snap * (22.0 if u.is_boss else 16.0) - windup * 6.0) * facing
-	var recoil: float = -u.hit_flash * 7.5 * facing
+	# Weighty grounded strike lunge curve (feet slide firmly along the floor with their shadow)
+	var strike_snap: float = pow(sin(u.attack_anim * PI), 0.70) if u.attack_anim > 0.0 else 0.0
+	var lunge: float = (strike_snap * (14.0 if u.is_boss else 10.0) - windup * 3.5) * facing
+	var recoil: float = -u.hit_flash * 5.0 * facing
 
 	# Subtle perspective depth scale based on Y position within the ground band
 	var bounds: Vector2 = _get_bounds()
@@ -2197,12 +2230,13 @@ func _draw_unit(u: CombatUnit, base_offset: Vector2 = Vector2.ZERO) -> void:
 	var foot_pos: Vector2 = u.pos + Vector2(lunge + recoil, 16.0)
 	var ink: Color = Color(0.04, 0.05, 0.08, 0.95)
 
-	# 1. Realistic soft elliptical ground contact shadow (shrinks slightly on hop!)
-	var hop_shadow_scale: float = clampf(1.0 + step_hop * 0.022, 0.78, 1.05)
-	var shadow_rx: float = (58.0 if u.is_boss else (34.0 if is_alpha else 26.0)) * depth_scale * hop_shadow_scale
-	draw_set_transform(base_offset + foot_pos, 0.0, Vector2(1.0, 0.34))
-	draw_circle(Vector2.ZERO, shadow_rx * 1.05, Color(0.0, 0.0, 0.0, 0.24))
-	draw_circle(Vector2.ZERO, shadow_rx * 0.78, Color(0.0, 0.0, 0.0, 0.44))
+	# 1. Grounded contact shadow right under boots (dark ambient occlusion core + soft outer ellipse)
+	var hop_shadow_scale: float = clampf(1.0 + step_hop * 0.018, 0.90, 1.02)
+	var shadow_rx: float = (56.0 if u.is_boss else (33.0 if is_alpha else 25.0)) * depth_scale * hop_shadow_scale
+	draw_set_transform(base_offset + foot_pos, 0.0, Vector2(1.0, 0.32))
+	draw_circle(Vector2.ZERO, shadow_rx * 1.04, Color(0.0, 0.0, 0.0, 0.28))
+	draw_circle(Vector2.ZERO, shadow_rx * 0.76, Color(0.0, 0.0, 0.0, 0.56))
+	draw_circle(Vector2.ZERO, shadow_rx * 0.45, Color(0.0, 0.0, 0.0, 0.36))
 	var team_ring: Color = Color(0.28, 0.88, 1.0, 0.62) if u.team == 0 else (Color(1.0, 0.26, 0.34, 0.78) if u.is_boss else (Color(1.0, 0.56, 0.20, 0.70) if is_alpha else Color(0.96, 0.30, 0.32, 0.46)))
 	draw_arc(Vector2.ZERO, shadow_rx, 0.0, TAU, 28, team_ring, 3.0 if u.is_boss else 2.2)
 	if u.team == 0:
@@ -2242,21 +2276,23 @@ func _draw_unit(u: CombatUnit, base_offset: Vector2 = Vector2.ZERO) -> void:
 		if u.hit_flash > 0.0:
 			mod = mod.lerp(Color(1.85, 1.85, 1.85, 1.0), u.hit_flash * 0.75)
 
-		# Living breathing + crouch windup + attack stretch + planted-foot torso shear (or comical victory belly-laugh!)
+		# Living breathing + crouch windup + attack stretch + tightly clamped planted-foot torso shear
 		var breath: float = sin(u.anim_phase * 1.05)
-		var sy: float = 1.0 + breath * 0.036 + stride_squash - windup * 0.075 + strike_snap * 0.065 - u.hit_flash * 0.07
-		var sx: float = 1.0 - breath * 0.024 - stride_squash * 0.7 + windup * 0.065 + strike_snap * 0.05 + u.hit_flash * 0.08
-		var idle_sway: float = sin(u.anim_phase * 0.68 + float(u.uid)) * 0.038
-		var lean: float = idle_sway + stride_sway + facing * (strike_snap * 0.22 - windup * 0.14 - u.hit_flash * 0.18)
+		var sy: float = clampf(1.0 + breath * 0.025 + stride_squash - windup * 0.055 + strike_snap * 0.045 - u.hit_flash * 0.05, 0.93, 1.07)
+		var sx: float = clampf(1.0 - breath * 0.018 - stride_squash * 0.6 + windup * 0.045 + strike_snap * 0.035 + u.hit_flash * 0.05, 0.93, 1.07)
+		var idle_sway: float = sin(u.anim_phase * 0.68 + float(u.uid)) * 0.024
+		var lean: float = clampf(idle_sway + stride_sway + facing * (strike_snap * 0.14 - windup * 0.10 - u.hit_flash * 0.12), -0.15, 0.15)
 		var laugh_hop: float = 0.0
 		if u.laugh_timer > 0.0:
-			var l_wave: float = absf(sin(elapsed_time * 16.0 + float(u.uid)))
-			laugh_hop = -l_wave * (10.0 if u.is_boss else 8.5)
-			sy = 1.0 + (l_wave - 0.4) * 0.14
-			sx = 1.0 - (l_wave - 0.4) * 0.09
-			# Throw head back in a smug victory laugh!
-			lean = -facing * (0.14 + l_wave * 0.10)
-		var pivot: Vector2 = base_offset + foot_pos + Vector2(0.0, hover_y + step_hop + laugh_hop)
+			var l_wave: float = absf(sin(elapsed_time * 14.0 + float(u.uid)))
+			laugh_hop = -l_wave * (4.5 if u.is_boss else 3.8)
+			sy = clampf(1.0 + (l_wave - 0.4) * 0.08, 0.94, 1.07)
+			sx = clampf(1.0 - (l_wave - 0.4) * 0.06, 0.94, 1.07)
+			# Throw head back in a smug victory laugh while keeping boots grounded
+			lean = clampf(-facing * (0.09 + l_wave * 0.06), -0.15, 0.15)
+		# Sink sprite bottom slightly into the contact shadow so boots sit firmly on the floor
+		var foot_sink: float = base_sprite_h * 0.045
+		var pivot: Vector2 = base_offset + foot_pos + Vector2(0.0, hover_y + step_hop + laugh_hop + foot_sink)
 		var xform: Transform2D = Transform2D(Vector2(facing * sx, 0.0), Vector2(-lean, sy), pivot)
 		draw_set_transform_matrix(xform)
 		if u.team == 0 and u.squad_slot >= 0:

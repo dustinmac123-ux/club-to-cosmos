@@ -91,10 +91,11 @@ func _draw() -> void:
 
 	var sprite_h: float = minf(118.0, h * 0.72)
 	var breath: float = sin(_time * 3.0)
-	var sy: float = 1.0 + breath * 0.03
-	var sx: float = 1.0 - breath * 0.02
-	var lean: float = sin(_time * 1.8) * 0.03 + sin(_swing_timer * PI) * 0.16
-	var xform: Transform2D = Transform2D(Vector2(sx, 0.0), Vector2(-lean, sy), foot)
+	var sy: float = 1.0 + breath * 0.024
+	var sx: float = 1.0 - breath * 0.016
+	var lean: float = clampf(sin(_time * 1.8) * 0.025 + sin(_swing_timer * PI) * 0.12, -0.14, 0.14)
+	var foot_sink: float = sprite_h * 0.045
+	var xform: Transform2D = Transform2D(Vector2(sx, 0.0), Vector2(-lean, sy), foot + Vector2(0.0, foot_sink))
 	draw_set_transform_matrix(xform)
 
 	# 1. Back Flair (cape, wings, frost)
