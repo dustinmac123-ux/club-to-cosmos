@@ -20,6 +20,8 @@ var lbl_gold: Label
 var mats_row: HBoxContainer
 var slot_buttons_row: HFlowContainer
 var preview_widget: ArmoryPreview
+var btn_equip_best_slot: Button
+var btn_equip_best_all: Button
 var equipped_box: VBoxContainer
 var lbl_slot_bonuses: Label
 
@@ -161,6 +163,28 @@ func _build_ui() -> void:
 	lbl_slot_bonuses.add_theme_font_size_override("font_size", 10)
 	lbl_slot_bonuses.add_theme_color_override("font_color", Color(0.54, 0.96, 0.68))
 	c1_vb.add_child(lbl_slot_bonuses)
+
+	var quick_hb: HBoxContainer = HBoxContainer.new()
+	quick_hb.add_theme_constant_override("separation", 6)
+	c1_vb.add_child(quick_hb)
+
+	btn_equip_best_slot = Button.new()
+	btn_equip_best_slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_equip_best_slot.custom_minimum_size = Vector2(0, 28)
+	btn_equip_best_slot.clip_text = true
+	btn_equip_best_slot.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	btn_equip_best_slot.add_theme_font_size_override("font_size", 11)
+	btn_equip_best_slot.pressed.connect(_on_equip_best_slot)
+	quick_hb.add_child(btn_equip_best_slot)
+
+	btn_equip_best_all = Button.new()
+	btn_equip_best_all.text = "Equip Best (All)"
+	btn_equip_best_all.custom_minimum_size = Vector2(116, 28)
+	btn_equip_best_all.clip_text = true
+	btn_equip_best_all.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	btn_equip_best_all.add_theme_font_size_override("font_size", 11)
+	btn_equip_best_all.pressed.connect(_on_equip_best_all)
+	quick_hb.add_child(btn_equip_best_all)
 
 	var eq_scroll: ScrollContainer = ScrollContainer.new()
 	eq_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -376,6 +400,30 @@ func _refresh_slots_and_preview() -> void:
 	if float(gb["bio_pct"]) > 0.001:
 		bparts.append("+%d%% Bio" % int(roundf(float(gb["bio_pct"]) * 100.0)))
 	lbl_slot_bonuses.text = ("Slot %d Gear Total: " % (selected_slot + 1)) + (", ".join(PackedStringArray(bparts)) if not bparts.is_empty() else "No gear equipped yet.")
+
+	var has_upg_slot: bool = GameState.has_better_gear_for_slot(selected_slot)
+	if btn_equip_best_slot != null:
+		btn_equip_best_slot.text = ("★ Equip Best (Slot %d)" if has_upg_slot else "Equip Best (Slot %d)") % (selected_slot + 1)
+		btn_equip_best_slot.disabled = not has_upg_slot
+		if has_upg_slot:
+			btn_equip_best_slot.add_theme_stylebox_override("normal", _make_style(Color(0.08, 0.36, 0.18), Color(0.36, 1.0, 0.58), 2, 6, 3))
+			btn_equip_best_slot.add_theme_stylebox_override("hover", _make_style(Color(0.12, 0.48, 0.24), Color(0.56, 1.0, 0.72), 2, 6, 3))
+		else:
+			btn_equip_best_slot.add_theme_stylebox_override("disabled", _make_style(Color(0.08, 0.09, 0.13), Color(0.24, 0.28, 0.36), 1, 6, 3))
+
+	var has_upg_any: bool = false
+	for si in range(total_slots):
+		if GameState.has_better_gear_for_slot(si):
+			has_upg_any = true
+			break
+	if btn_equip_best_all != null:
+		btn_equip_best_all.text = "★ Equip Best All" if has_upg_any else "Equip Best All"
+		btn_equip_best_all.disabled = not has_upg_any
+		if has_upg_any:
+			btn_equip_best_all.add_theme_stylebox_override("normal", _make_style(Color(0.24, 0.18, 0.06), Color(1.0, 0.84, 0.30), 2, 6, 3))
+			btn_equip_best_all.add_theme_stylebox_override("hover", _make_style(Color(0.36, 0.27, 0.09), Color(1.0, 0.94, 0.52), 2, 6, 3))
+		else:
+			btn_equip_best_all.add_theme_stylebox_override("disabled", _make_style(Color(0.08, 0.09, 0.13), Color(0.24, 0.28, 0.36), 1, 6, 3))
 
 
 func _refresh_equipped_cards() -> void:
@@ -727,6 +775,31 @@ func _style_forge_btn(btn: Button, txt: String, affordable: bool) -> void:
 		btn.add_theme_stylebox_override("hover", _make_style(Color(0.12, 0.46, 0.24), Color(0.56, 1.0, 0.72), 2, 7, 4))
 	else:
 		btn.add_theme_stylebox_override("disabled", _make_style(Color(0.08, 0.09, 0.13), Color(0.24, 0.26, 0.34), 1, 7, 4))
+
+
+func _on_equip_best_slot() -> void:
+	var changed: int = GameState.equip_best_for_slot(selected_slot)
+	if changed > 0:
+		preview_widget.trigger_preview_swing()
+		AudioManager.play_sfx("heal", -8.0, 0.04, 0.08)
+		_set_toast("Equipped %d best gear upgrade%s onto Slot %d!" % [changed, "s" if changed != 1 else "", selected_slot + 1], Color(0.42, 1.0, 0.62))
+		equipment_changed.emit()
+		refresh_all()
+	else:
+		_set_toast("Slot %d is already wearing your strongest available gear." % (selected_slot + 1), Color(0.76, 0.82, 0.92))
+
+
+func _on_equip_best_all() -> void:
+	var total_slots: int = clampi(maxi(_squad_ref.size(), GameState.get_base_max_squad()), 1, 8)
+	var changed: int = GameState.equip_best_all_slots(total_slots)
+	if changed > 0:
+		preview_widget.trigger_preview_swing()
+		AudioManager.play_sfx("era_up", -9.0, 0.08, 0.04)
+		_set_toast("Auto-equipped %d gear upgrade%s across your Warband!" % [changed, "s" if changed != 1 else ""], Color(1.0, 0.88, 0.36))
+		equipment_changed.emit()
+		refresh_all()
+	else:
+		_set_toast("Your entire Warband is already wearing your strongest gear!", Color(0.76, 0.82, 0.92))
 
 
 func _do_craft_gear(slot: String) -> void:

@@ -892,6 +892,63 @@ func get_team_economy_gear_bonuses(active_slots: int) -> Dictionary:
 	return {"gold_pct": gold_b, "bio_pct": bio_b}
 
 
+func get_gear_power_score(item: Dictionary) -> float:
+	if item.is_empty():
+		return -1.0
+	var st: Dictionary = get_item_stats(item)
+	var score: float = 0.0
+	score += float(st["atk_pct"]) * 120.0
+	score += float(st["hp_pct"]) * 100.0
+	score += float(st["spd_pct"]) * 110.0
+	score += float(st["crit_pct"]) * 180.0
+	score += float(st["crit_dmg"]) * 60.0
+	score += float(st["shield_pct"]) * 95.0
+	score += float(st["lifesteal"]) * 180.0
+	score += float(st["cdr_pct"]) * 130.0
+	score += float(st["gold_pct"]) * 45.0
+	score += float(st["bio_pct"]) * 45.0
+	var open_gems: int = maxi(0, int(item.get("gem_slots", 0)) - (item.get("gems", []) as Array).size())
+	var open_flair: int = 1 if (int(item.get("flair_slots", 0)) > 0 and String(item.get("flair", "")).is_empty()) else 0
+	score += float(open_gems) * 12.0 + float(open_flair) * 10.0
+	return score
+
+
+func has_better_gear_for_slot(slot_idx: int) -> bool:
+	for eq_slot in ["weapon", "armor", "trinket"]:
+		var cur_score: float = get_gear_power_score(get_equipped_gear(slot_idx, eq_slot))
+		for item in inventory_gear:
+			if String(item.get("slot", "")) == eq_slot and get_gear_power_score(item) > cur_score + 0.01:
+				return true
+	return false
+
+
+func equip_best_for_slot(slot_idx: int) -> int:
+	var changed: int = 0
+	for eq_slot in ["weapon", "armor", "trinket"]:
+		var cur_item: Dictionary = get_equipped_gear(slot_idx, eq_slot)
+		var best_score: float = get_gear_power_score(cur_item)
+		var best_uid: int = -1
+		for item in inventory_gear:
+			if String(item.get("slot", "")) != eq_slot:
+				continue
+			var sc: float = get_gear_power_score(item)
+			if sc > best_score + 0.01:
+				best_score = sc
+				best_uid = int(item.get("uid", -1))
+		if best_uid >= 0:
+			if equip_item(slot_idx, best_uid):
+				changed += 1
+	return changed
+
+
+func equip_best_all_slots(slot_count: int) -> int:
+	var total_changed: int = 0
+	var count: int = clampi(slot_count, 1, 8)
+	for i in range(count):
+		total_changed += equip_best_for_slot(i)
+	return total_changed
+
+
 func save_game() -> void:
 	_last_saved_unix = int(Time.get_unix_time_from_system())
 	var payload: Dictionary = {
