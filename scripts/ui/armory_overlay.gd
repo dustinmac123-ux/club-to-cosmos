@@ -12,6 +12,7 @@ signal equipment_changed
 var selected_slot: int = 0
 var forge_era: int = 0
 var active_bag_tab: int = 0 # 0 = Gear, 1 = Gems, 2 = Flair
+var gear_sort_mode: int = 0 # 0=Power, 1=Tier High, 2=Tier Low, 3=Slot, 4=Era, 5=Newest
 var _squad_ref: Array[CombatUnit] = []
 var _toast_text: String = "Defeat enemies & bosses for Gold, Craft Materials, Gear, Gems & Flair!"
 var _toast_color: Color = Color(0.76, 0.84, 0.94)
@@ -28,6 +29,9 @@ var lbl_slot_bonuses: Label
 var btn_tab_gear: Button
 var btn_tab_gems: Button
 var btn_tab_flair: Button
+var gear_toolbar: HBoxContainer
+var opt_gear_sort: OptionButton
+var btn_salvage_trash: Button
 var bag_list_box: VBoxContainer
 
 var opt_forge_era: OptionButton
@@ -229,6 +233,41 @@ func _build_ui() -> void:
 	btn_tab_flair.custom_minimum_size = Vector2(0, 30)
 	btn_tab_flair.pressed.connect(func() -> void: active_bag_tab = 2; _refresh_bag())
 	tab_row.add_child(btn_tab_flair)
+
+	# Gear Sort By & Salvage Trash toolbar
+	gear_toolbar = HBoxContainer.new()
+	gear_toolbar.add_theme_constant_override("separation", 6)
+	c2_vb.add_child(gear_toolbar)
+
+	var sort_lbl: Label = Label.new()
+	sort_lbl.text = "Sort by:"
+	sort_lbl.add_theme_font_size_override("font_size", 11)
+	sort_lbl.add_theme_color_override("font_color", Color(0.74, 0.80, 0.90))
+	gear_toolbar.add_child(sort_lbl)
+
+	opt_gear_sort = OptionButton.new()
+	opt_gear_sort.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	opt_gear_sort.custom_minimum_size = Vector2(0, 26)
+	opt_gear_sort.add_theme_font_size_override("font_size", 11)
+	opt_gear_sort.add_item("Power (Best First)")
+	opt_gear_sort.add_item("Tier (Mythic → Trash)")
+	opt_gear_sort.add_item("Tier (Trash → Mythic)")
+	opt_gear_sort.add_item("Slot (Weapon / Armor / Trinket)")
+	opt_gear_sort.add_item("Era (Highest First)")
+	opt_gear_sort.add_item("Newest First")
+	opt_gear_sort.item_selected.connect(func(idx: int) -> void:
+		gear_sort_mode = idx
+		AudioManager.play_sfx("ui_click", -12.0, 0.04, 0.05)
+		_refresh_bag()
+	)
+	gear_toolbar.add_child(opt_gear_sort)
+
+	btn_salvage_trash = Button.new()
+	btn_salvage_trash.text = "Salvage Trash"
+	btn_salvage_trash.custom_minimum_size = Vector2(110, 26)
+	btn_salvage_trash.add_theme_font_size_override("font_size", 10)
+	btn_salvage_trash.pressed.connect(_on_salvage_all_trash)
+	gear_toolbar.add_child(btn_salvage_trash)
 
 	var bag_scroll: ScrollContainer = ScrollContainer.new()
 	bag_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -552,13 +591,26 @@ func _refresh_bag() -> void:
 	for c in bag_list_box.get_children():
 		c.queue_free()
 
+	if gear_toolbar != null:
+		gear_toolbar.visible = (active_bag_tab == 0)
+
 	if active_bag_tab == 0:
+		var trash_cnt: int = 0
+		for it_chk in GameState.inventory_gear:
+			if String(it_chk.get("rarity", "common")) == "trash":
+				trash_cnt += 1
+		if btn_salvage_trash != null:
+			btn_salvage_trash.text = "Salvage Trash (%d)" % trash_cnt if trash_cnt > 0 else "No Trash"
+			btn_salvage_trash.disabled = trash_cnt <= 0
+		if opt_gear_sort != null:
+			opt_gear_sort.selected = gear_sort_mode
+
 		if GameState.inventory_gear.is_empty():
 			_add_empty_bag_msg("No unequipped gear yet.\nDefeat enemies/bosses for loot drops, or Forge new gear on the right →")
 			return
-		# Show newest items first
-		for i in range(GameState.inventory_gear.size() - 1, -1, -1):
-			var item: Dictionary = GameState.inventory_gear[i]
+
+		var sorted_gear: Array[Dictionary] = _get_sorted_gear()
+		for item in sorted_gear:
 			var item_uid: int = int(item.get("uid", -1))
 			var rdef: Dictionary = GameDatabase.get_rarity(String(item.get("rarity", "common")))
 			var tpl: Dictionary = GameDatabase.get_gear_template(String(item.get("tpl_id", "")))
@@ -775,6 +827,55 @@ func _style_forge_btn(btn: Button, txt: String, affordable: bool) -> void:
 		btn.add_theme_stylebox_override("hover", _make_style(Color(0.12, 0.46, 0.24), Color(0.56, 1.0, 0.72), 2, 7, 4))
 	else:
 		btn.add_theme_stylebox_override("disabled", _make_style(Color(0.08, 0.09, 0.13), Color(0.24, 0.26, 0.34), 1, 7, 4))
+
+
+func _get_sorted_gear() -> Array[Dictionary]:
+	var arr: Array[Dictionary] = GameState.inventory_gear.duplicate()
+	var mode: int = gear_sort_mode
+	arr.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ra: int = int(GameDatabase.get_rarity(String(a.get("rarity", "common"))).get("rank", 1))
+		var rb: int = int(GameDatabase.get_rarity(String(b.get("rarity", "common"))).get("rank", 1))
+		var pa: float = GameState.get_gear_power_score(a)
+		var pb: float = GameState.get_gear_power_score(b)
+		match mode:
+			0: # Power (Best First)
+				if not is_equal_approx(pa, pb):
+					return pa > pb
+				return ra > rb
+			1: # Tier (Mythic -> Trash)
+				if ra != rb:
+					return ra > rb
+				return pa > pb
+			2: # Tier (Trash -> Mythic)
+				if ra != rb:
+					return ra < rb
+				return pa < pb
+			3: # Slot (Weapon / Armor / Trinket)
+				var s_ord: Dictionary = {"weapon": 0, "armor": 1, "trinket": 2}
+				var sa: int = int(s_ord.get(String(a.get("slot", "weapon")), 9))
+				var sb: int = int(s_ord.get(String(b.get("slot", "weapon")), 9))
+				if sa != sb:
+					return sa < sb
+				return pa > pb
+			4: # Era (Highest First)
+				var ea: int = int(a.get("era", 0))
+				var eb: int = int(b.get("era", 0))
+				if ea != eb:
+					return ea > eb
+				return pa > pb
+			_: # Newest First
+				return int(a.get("uid", 0)) > int(b.get("uid", 0))
+	)
+	return arr
+
+
+func _on_salvage_all_trash() -> void:
+	var res: Dictionary = GameState.salvage_all_trash()
+	var cnt: int = int(res.get("count", 0))
+	if cnt > 0:
+		AudioManager.play_sfx("ui_click", -8.5, 0.04, 0.06)
+		_set_toast("Salvaged %d Trash item%s for +%sG & +%d Materials!" % [cnt, "s" if cnt != 1 else "", FormatUtil.format_num(float(res["gold"])), int(res["mats"])], Color(1.0, 0.86, 0.34))
+		refresh_all()
 
 
 func _on_equip_best_slot() -> void:

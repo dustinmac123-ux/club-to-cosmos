@@ -1853,22 +1853,36 @@ const CRAFT_MATERIALS: Array[Dictionary] = [
 	{"id": "quantum_core", "name": "Quantum Core", "era": 5, "color": Color(0.84, 0.48, 1.0)},
 ]
 
+const GEAR_RARITY_ORDER: Array[String] = ["trash", "common", "uncommon", "rare", "epic", "legendary", "mythic"]
+
 const GEAR_RARITIES: Dictionary = {
+	"trash": {
+		"id": "trash", "name": "Trash", "rank": 0, "color": Color(0.56, 0.50, 0.45),
+		"stat_mult": 0.72, "gem_slots": 0, "flair_slots": 0, "salvage_gold": 6.0,
+	},
 	"common": {
-		"id": "common", "name": "Common", "color": Color(0.74, 0.78, 0.84),
+		"id": "common", "name": "Common", "rank": 1, "color": Color(0.84, 0.87, 0.92),
 		"stat_mult": 1.0, "gem_slots": 0, "flair_slots": 0, "salvage_gold": 12.0,
 	},
+	"uncommon": {
+		"id": "uncommon", "name": "Uncommon", "rank": 2, "color": Color(0.30, 0.94, 0.48),
+		"stat_mult": 1.22, "gem_slots": 1, "flair_slots": 0, "salvage_gold": 20.0,
+	},
 	"rare": {
-		"id": "rare", "name": "Rare", "color": Color(0.34, 0.74, 1.0),
-		"stat_mult": 1.38, "gem_slots": 1, "flair_slots": 0, "salvage_gold": 28.0,
+		"id": "rare", "name": "Rare", "rank": 3, "color": Color(0.30, 0.70, 1.0),
+		"stat_mult": 1.50, "gem_slots": 1, "flair_slots": 0, "salvage_gold": 34.0,
 	},
 	"epic": {
-		"id": "epic", "name": "Epic", "color": Color(0.84, 0.44, 1.0),
-		"stat_mult": 1.80, "gem_slots": 1, "flair_slots": 1, "salvage_gold": 62.0,
+		"id": "epic", "name": "Epic", "rank": 4, "color": Color(0.82, 0.40, 1.0),
+		"stat_mult": 1.90, "gem_slots": 2, "flair_slots": 1, "salvage_gold": 65.0,
 	},
 	"legendary": {
-		"id": "legendary", "name": "Legendary", "color": Color(1.0, 0.82, 0.24),
-		"stat_mult": 2.35, "gem_slots": 2, "flair_slots": 1, "salvage_gold": 135.0,
+		"id": "legendary", "name": "Legendary", "rank": 5, "color": Color(1.0, 0.74, 0.18),
+		"stat_mult": 2.45, "gem_slots": 2, "flair_slots": 1, "salvage_gold": 135.0,
+	},
+	"mythic": {
+		"id": "mythic", "name": "Mythic", "rank": 6, "color": Color(1.0, 0.28, 0.58),
+		"stat_mult": 3.20, "gem_slots": 3, "flair_slots": 1, "salvage_gold": 280.0,
 	},
 }
 

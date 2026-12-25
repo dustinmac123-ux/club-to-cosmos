@@ -1713,7 +1713,7 @@ func _kill_unit(unit: CombatUnit) -> void:
 
 		var gear_chance: float = 1.0 if unit.is_boss else (0.48 if is_champ else (0.08 + luck_add * 0.4))
 		if randf() < gear_chance:
-			var min_r: String = "rare" if unit.is_boss else "common"
+			var min_r: String = "rare" if unit.is_boss else ("common" if is_champ else "trash")
 			var loot: Dictionary = GameState.roll_gear_item(current_era, "", min_r)
 			if not loot.is_empty():
 				GameState.grant_loot_item(loot)

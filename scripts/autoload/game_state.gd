@@ -506,30 +506,38 @@ func add_material(mat_id: String, count: int = 1) -> void:
 	materials[mat_id] = get_material_count(mat_id) + count
 
 
-func roll_gear_item(era_idx: int, forced_slot: String = "", min_rarity: String = "common") -> Dictionary:
+func roll_gear_item(era_idx: int, forced_slot: String = "", min_rarity: String = "trash") -> Dictionary:
 	var slots: Array[String] = ["weapon", "armor", "trinket"]
 	var slot: String = forced_slot if not forced_slot.is_empty() else slots[randi() % slots.size()]
 	var pool: Array[Dictionary] = GameDatabase.get_gear_templates_for(slot, clampi(era_idx, 0, GameDatabase.ERAS.size() - 1))
 	if pool.is_empty():
 		return {}
 	var tpl: Dictionary = pool[randi() % pool.size()]
-	var luck_boost: float = minf(0.28, float(get_luck_level()) * 0.03)
+	var luck_boost: float = minf(0.28, float(get_luck_level()) * 0.025)
 	var r: float = randf()
-	var rarity: String = "common"
-	if r < 0.06 + luck_boost * 0.35:
+	var rarity: String = "trash"
+	if r < 0.015 + luck_boost * 0.14:
+		rarity = "mythic"
+	elif r < 0.055 + luck_boost * 0.28:
 		rarity = "legendary"
-	elif r < 0.22 + luck_boost * 0.65:
+	elif r < 0.15 + luck_boost * 0.50:
 		rarity = "epic"
-	elif r < 0.56 + luck_boost:
+	elif r < 0.34 + luck_boost * 0.72:
 		rarity = "rare"
-	var order: Array[String] = ["common", "rare", "epic", "legendary"]
+	elif r < 0.60 + luck_boost * 0.80:
+		rarity = "uncommon"
+	elif r < 0.84 + luck_boost * 0.40:
+		rarity = "common"
+	else:
+		rarity = "trash"
+	var order: Array[String] = GameDatabase.GEAR_RARITY_ORDER
 	if order.find(rarity) < order.find(min_rarity):
 		rarity = min_rarity
 	var rdef: Dictionary = GameDatabase.get_rarity(rarity)
 	var gem_slots: int = int(rdef["gem_slots"])
 	var flair_slots: int = int(rdef["flair_slots"])
-	# Give Rare gear a 40% chance to include a Flair socket so players enjoy cosmetics early
-	if rarity == "rare" and flair_slots == 0 and randf() < 0.40:
+	# Give Rare gear a 45% chance to include a Flair socket so players enjoy cosmetics early
+	if rarity == "rare" and flair_slots == 0 and randf() < 0.45:
 		flair_slots = 1
 	var uid: int = next_gear_uid
 	next_gear_uid += 1
@@ -636,12 +644,27 @@ func salvage_item(item_uid: int) -> Dictionary:
 	var era_i: int = int(item.get("era", 0))
 	var g_gain: float = floorf(float(rdef.get("salvage_gold", 12.0)) * pow(1.65, float(era_i)))
 	var mat_def: Dictionary = GameDatabase.get_material_for_era(era_i)
-	var mat_cnt: int = 1 if String(item.get("rarity", "common")) == "common" else 2
+	var r_rank: int = int(rdef.get("rank", 1))
+	var mat_cnt: int = 1 if r_rank <= 2 else (2 if r_rank <= 4 else 3)
 	add_gold(g_gain)
 	add_material(String(mat_def["id"]), mat_cnt)
 	save_game()
 	armory_changed.emit()
 	return {"gold": g_gain, "mat_name": String(mat_def["name"]), "mat_count": mat_cnt}
+
+
+func salvage_all_trash() -> Dictionary:
+	var count: int = 0
+	var total_gold: float = 0.0
+	var total_mats: int = 0
+	for i in range(inventory_gear.size() - 1, -1, -1):
+		if String(inventory_gear[i].get("rarity", "common")) == "trash":
+			var res: Dictionary = salvage_item(int(inventory_gear[i].get("uid", -1)))
+			if not res.is_empty():
+				count += 1
+				total_gold += float(res["gold"])
+				total_mats += int(res["mat_count"])
+	return {"count": count, "gold": total_gold, "mats": total_mats}
 
 
 func socket_gem_into_equipped(slot_idx: int, equip_slot: String, gem_id: String) -> bool:
@@ -740,7 +763,7 @@ func craft_gear(slot: String, era_idx: int) -> Dictionary:
 	var c: Dictionary = get_craft_gear_cost(era_idx)
 	gold -= float(c["gold"])
 	materials[String(c["mat_id"])] = maxi(0, get_material_count(String(c["mat_id"])) - int(c["mat_count"]))
-	var min_r: String = "rare" if randf() < 0.50 else "common"
+	var min_r: String = "uncommon" if randf() < 0.55 else "common"
 	var item: Dictionary = roll_gear_item(era_idx, slot, min_r)
 	inventory_gear.append(item)
 	save_game()
